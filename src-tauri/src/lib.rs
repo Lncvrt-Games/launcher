@@ -59,7 +59,9 @@ fn is_cancelled(name: &str) -> bool {
 
 #[cfg(any(target_os = "windows", target_os = "linux"))]
 fn is_running_by_path(path: &Path) -> bool {
-    let sys = System::new_all();
+    let Ok(sys) = System::new_all() else {
+        return false;
+    };
     let target = match path.canonicalize() {
         Ok(t) => t,
         Err(_) => return false,
@@ -87,13 +89,13 @@ async fn unzip_to_dir(app: AppHandle, zip_path: PathBuf, out_dir: PathBuf, name:
 
         for i in 0..total {
             let mut entry = archive.by_index(i)?;
-            let entry_name = entry.name();
+            let entry_name = entry.name()?;
 
-            if should_skip(entry_name) {
+            if should_skip(&entry_name) {
                 continue;
             }
 
-            let outpath = out_dir.join(entry_name);
+            let outpath = out_dir.join(&*entry_name);
             if !outpath.starts_with(&out_dir) {
                 return Err(ZipError::InvalidArchive("Path traversal detected".into()));
             }
