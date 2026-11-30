@@ -126,7 +126,7 @@ export default function LibraryPage() {
                       title={
                         i.verified
                           ? "This game is verified to be safe"
-                          : "This game is not verified to be save. Proceed with caution."
+                          : "This game is not verified to be safe. Proceed with caution."
                       }
                     >
                       <FontAwesomeIcon
