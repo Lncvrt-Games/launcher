@@ -1,5 +1,5 @@
 export class DownloadProgress {
-  constructor (
+  constructor(
     public version: string,
     public progress: number,
     public progressBytes: number,
@@ -22,6 +22,6 @@ export class DownloadProgress {
     public modDownload: number | null,
     public modGame: number | null,
     public modId: number | null,
-    public modVersion: string | null
+    public modVersion: string | null,
   ) {}
 }

@@ -1,27 +1,27 @@
 use base64::Engine;
 use dashmap::DashMap;
 use ed25519_dalek::pkcs8::DecodePublicKey;
-use ed25519_dalek::{Signature, Verifier, VerifyingKey};
+use ed25519_dalek::{ Signature, Verifier, VerifyingKey };
 use futures_util::stream::StreamExt;
 use pem::parse;
-use sha2::{Digest, Sha512};
+use sha2::{ Digest, Sha512 };
 use std::fs;
 use std::path::Path;
-use std::sync::{OnceLock, RwLock};
+use std::sync::{ OnceLock, RwLock };
 use std::time::Instant;
 use std::{
-    fs::{File, create_dir_all},
-    io::{BufReader, copy},
+    fs::{ File, create_dir_all },
+    io::{ BufReader, copy },
     path::PathBuf,
     process::Command,
     time::Duration,
 };
-use tauri::window::{ProgressBarState, ProgressBarStatus};
-use tauri::{AppHandle, Emitter, Manager};
+use tauri::window::{ ProgressBarState, ProgressBarStatus };
+use tauri::{ AppHandle, Emitter, Manager };
 use tauri_plugin_os::platform;
 use tauri_plugin_window_state::StateFlags;
 use tokio::io::AsyncReadExt;
-use tokio::{io::AsyncWriteExt, time::timeout};
+use tokio::{ io::AsyncWriteExt, time::timeout };
 use zip::ZipArchive;
 use zip::result::ZipError;
 
@@ -43,7 +43,11 @@ fn data_dir(app: &AppHandle) -> Result<PathBuf, String> {
     let guard = state.custom_data_dir.read().unwrap();
     match &*guard {
         Some(p) => Ok(p.clone()),
-        None => app.path().app_local_data_dir().map_err(|e| e.to_string()),
+        None =>
+            app
+                .path()
+                .app_local_data_dir()
+                .map_err(|e| e.to_string()),
     }
 }
 
@@ -54,7 +58,10 @@ fn cancel_map() -> &'static DashMap<String, bool> {
 }
 
 fn is_cancelled(name: &str) -> bool {
-    cancel_map().get(name).map(|v| *v).unwrap_or(false)
+    cancel_map()
+        .get(name)
+        .map(|v| *v)
+        .unwrap_or(false)
 }
 
 #[cfg(any(target_os = "windows", target_os = "linux"))]
@@ -64,20 +71,24 @@ fn is_running_by_path(path: &Path) -> bool {
     };
     let target = match path.canonicalize() {
         Ok(t) => t,
-        Err(_) => return false,
+        Err(_) => {
+            return false;
+        }
     };
-    sys.processes().values().any(|proc| {
-        proc.exe()
-            .and_then(|exe| exe.canonicalize().ok())
-            .map_or(false, |exe| exe == target)
-    })
+    sys.processes()
+        .values()
+        .any(|proc| {
+            proc.exe()
+                .and_then(|exe| exe.canonicalize().ok())
+                .map_or(false, |exe| exe == target)
+        })
 }
 
 fn should_skip(name: &str) -> bool {
-    name.starts_with("__MACOSX/")
-        || name == "__MACOSX"
-        || name.ends_with("/.DS_Store")
-        || name.ends_with(".DS_Store")
+    name.starts_with("__MACOSX/") ||
+        name == "__MACOSX" ||
+        name.ends_with("/.DS_Store") ||
+        name.ends_with(".DS_Store")
 }
 
 async fn unzip_to_dir(app: AppHandle, zip_path: PathBuf, out_dir: PathBuf, name: String) -> String {
@@ -125,8 +136,7 @@ async fn unzip_to_dir(app: AppHandle, zip_path: PathBuf, out_dir: PathBuf, name:
         }
 
         Ok::<(), zip::result::ZipError>(())
-    })
-    .await;
+    }).await;
 
     match res {
         Ok(Ok(())) => "1".into(),
@@ -138,7 +148,9 @@ async fn unzip_to_dir(app: AppHandle, zip_path: PathBuf, out_dir: PathBuf, name:
 fn folder_size(app: AppHandle, version: String) -> String {
     let path = match data_dir(&app) {
         Ok(p) => p.join("game").join(&version),
-        Err(_) => return "-1".to_string(),
+        Err(_) => {
+            return "-1".to_string();
+        }
     };
     fn inner(path: &Path) -> u64 {
         let mut size = 0;
@@ -171,7 +183,7 @@ async fn download(
     name: String,
     hash: String,
     download_type: i8,
-    mod_id: String,
+    mod_id: String
 ) -> String {
     let _ = app.emit("download-start", format!("{}", name));
     let window = app.get_webview_window("main").expect("main window missing");
@@ -189,15 +201,10 @@ async fn download(
     let download_part_path = downloads_path.join(format!("{}.part", name));
     let download_zip_path = downloads_path.join(format!("{}.zip", name));
 
-    if tokio::fs::try_exists(game_path.join(&name))
-        .await
-        .is_ok_and(|v| v)
-        && !tokio::fs::try_exists(&download_part_path)
-            .await
-            .is_ok_and(|v| v)
-        && !tokio::fs::try_exists(&download_zip_path)
-            .await
-            .is_ok_and(|v| v)
+    if
+        tokio::fs::try_exists(game_path.join(&name)).await.is_ok_and(|v| v) &&
+        !tokio::fs::try_exists(&download_part_path).await.is_ok_and(|v| v) &&
+        !tokio::fs::try_exists(&download_zip_path).await.is_ok_and(|v| v)
     {
         let _ = window.set_progress_bar(ProgressBarState {
             status: Some(ProgressBarStatus::None),
@@ -249,11 +256,7 @@ async fn download(
     let _ = app.emit("download-size", format!("{}:{}", &name, &total_size));
 
     let mut file = if actual_resume_from > 0 {
-        match tokio::fs::OpenOptions::new()
-            .append(true)
-            .open(&download_part_path)
-            .await
-        {
+        match tokio::fs::OpenOptions::new().append(true).open(&download_part_path).await {
             Ok(f) => f,
             Err(_) => {
                 let _ = &app.emit("download-stop", format!("{}", name));
@@ -318,13 +321,9 @@ async fn download(
 
         let session_bytes = downloaded - actual_resume_from;
         let elapsed_secs = start.elapsed().as_secs_f64();
-        let speed = if elapsed_secs > 0.0 {
-            session_bytes as f64 / elapsed_secs
-        } else {
-            0.0
-        };
+        let speed = if elapsed_secs > 0.0 { (session_bytes as f64) / elapsed_secs } else { 0.0 };
         let eta_secs = if total_size > downloaded && speed > 0.0 {
-            (total_size - downloaded) as f64 / speed
+            ((total_size - downloaded) as f64) / speed
         } else {
             0.0
         };
@@ -338,10 +337,7 @@ async fn download(
 
         let _ = app.emit(
             "download-progress",
-            format!(
-                "{}:{:.8}:{}:{}:{:.2}",
-                &name, progress, downloaded, speed, eta_secs
-            ),
+            format!("{}:{:.8}:{}:{}:{:.2}", &name, progress, downloaded, speed, eta_secs)
         );
     }
 
@@ -403,17 +399,12 @@ async fn download(
         app.clone(),
         download_zip_path.clone(),
         if download_type == 2 {
-            game_path
-                .join(&name)
-                .join("BepInEx")
-                .join("plugins")
-                .join(&mod_id)
+            game_path.join(&name).join("BepInEx").join("plugins").join(&mod_id)
         } else {
             game_path.join(&name)
         },
-        name.clone(),
-    )
-    .await;
+        name.clone()
+    ).await;
 
     let _ = tokio::fs::remove_file(&download_zip_path).await;
 
@@ -440,11 +431,13 @@ fn launch_game(
     executable: String,
     display_name: String,
     use_wine: bool,
-    wine_command: String,
+    wine_command: String
 ) {
     let game_folder = match data_dir(&app) {
         Ok(p) => p.join("game").join(&name),
-        Err(_) => return,
+        Err(_) => {
+            return;
+        }
     };
     if !game_folder.exists() {
         return;
@@ -455,14 +448,13 @@ fn launch_game(
     //if already running on macos, it'll auto take the user to that proccess
     #[cfg(any(target_os = "windows", target_os = "linux"))]
     {
-        use tauri_plugin_dialog::{DialogExt, MessageDialogKind};
+        use tauri_plugin_dialog::{ DialogExt, MessageDialogKind };
 
         if !use_wine && is_running_by_path(&exe_path) {
             app.dialog()
-                .message(format!(
-                    "{} is already running, if this doesn't seem true, try to kill the proccess.",
-                    display_name
-                ))
+                .message(
+                    format!("{} is already running, if this doesn't seem true, try to kill the proccess.", display_name)
+                )
                 .kind(MessageDialogKind::Error)
                 .title("Game already running")
                 .show(|_| {});
@@ -476,22 +468,21 @@ fn launch_game(
             let quoted_path = format!("\"{}\"", exe_path.to_string_lossy());
             let cmd = wine_command.replace("%path%", &quoted_path);
 
-            if let Err(e) =
-                Command::new(&std::env::var("SHELL").unwrap_or_else(|_| "/bin/sh".to_string()))
+            if
+                let Err(e) = Command::new(
+                    &std::env::var("SHELL").unwrap_or_else(|_| "/bin/sh".to_string())
+                )
                     .arg("-c")
                     .arg(cmd)
                     .current_dir(&game_folder)
                     .spawn()
             {
-                use tauri_plugin_dialog::{DialogExt, MessageDialogKind};
+                use tauri_plugin_dialog::{ DialogExt, MessageDialogKind };
 
                 eprintln!("Failed to launch game with Wine: {}", e);
 
                 app.dialog()
-                    .message(format!(
-                        "{} failed to launch with Wine\n\n{}",
-                        display_name, e
-                    ))
+                    .message(format!("{} failed to launch with Wine\n\n{}", display_name, e))
                     .kind(MessageDialogKind::Error)
                     .title("Game already running")
                     .show(|_| {});
@@ -504,19 +495,16 @@ fn launch_game(
     let bepinex_folder = game_folder.join("BepInEx");
 
     if platform() == "macos" && !bepinex_folder.exists() && executable.ends_with(".app") {
-        if let Err(_) = Command::new("open")
-            .arg(&executable)
-            .current_dir(&game_folder)
-            .spawn()
-        {
+        if let Err(_) = Command::new("open").arg(&executable).current_dir(&game_folder).spawn() {
             eprintln!("Failed to launch game on macOS");
         }
     } else {
         if (platform() == "macos" || platform() == "linux") && bepinex_folder.exists() {
-            if let Err(_) = Command::new("./run_bepinex.sh")
-                .arg(&executable)
-                .current_dir(&game_folder)
-                .spawn()
+            if
+                let Err(_) = Command::new("./run_bepinex.sh")
+                    .arg(&executable)
+                    .current_dir(&game_folder)
+                    .spawn()
             {
                 eprintln!("Failed to launch game");
             }
@@ -599,7 +587,10 @@ fn move_dir(src: &Path, dst: &Path) -> std::io::Result<()> {
 
 #[tauri::command]
 async fn move_game_data(app: AppHandle, destination: String) -> Result<(), String> {
-    let default_dir = app.path().app_local_data_dir().map_err(|e| e.to_string())?;
+    let default_dir = app
+        .path()
+        .app_local_data_dir()
+        .map_err(|e| e.to_string())?;
     let current_dir = data_dir(&app)?;
 
     let new_dir = if destination.is_empty() {
@@ -617,14 +608,14 @@ async fn move_game_data(app: AppHandle, destination: String) -> Result<(), Strin
     let src_downloads = current_dir.join("downloads");
     let dst_downloads = new_dir.join("downloads");
 
-    tauri::async_runtime::spawn_blocking(move || {
-        fs::create_dir_all(&new_dir).map_err(|e| e.to_string())?;
-        move_dir(&src_game, &dst_game).map_err(|e| e.to_string())?;
-        move_dir(&src_downloads, &dst_downloads).map_err(|e| e.to_string())?;
-        Ok::<(), String>(())
-    })
-    .await
-    .map_err(|e| e.to_string())??;
+    tauri::async_runtime
+        ::spawn_blocking(move || {
+            fs::create_dir_all(&new_dir).map_err(|e| e.to_string())?;
+            move_dir(&src_game, &dst_game).map_err(|e| e.to_string())?;
+            move_dir(&src_downloads, &dst_downloads).map_err(|e| e.to_string())?;
+            Ok::<(), String>(())
+        }).await
+        .map_err(|e| e.to_string())??;
 
     let state = app.state::<AppState>();
     let mut guard = state.custom_data_dir.write().unwrap();
@@ -666,7 +657,9 @@ fn open_game_folder(app: AppHandle, version: String) -> Result<(), String> {
 fn remove_stale_executable(app: AppHandle, version: String, executable: String) -> bool {
     let dir = match data_dir(&app) {
         Ok(d) => d,
-        Err(_) => return false,
+        Err(_) => {
+            return false;
+        }
     };
     let path = dir.join("game").join(&version).join(&executable);
     if path.exists() {
@@ -679,45 +672,52 @@ fn remove_stale_executable(app: AppHandle, version: String, executable: String) 
 #[cfg_attr(mobile, tauri::mobile_entry_point)]
 pub fn run() {
     #[allow(unused)]
-    let mut builder = tauri::Builder::default()
+    let mut builder = tauri::Builder
+        ::default()
         .plugin(tauri_plugin_cli::init())
         .plugin(tauri_plugin_process::init())
         .plugin(tauri_plugin_updater::Builder::new().build())
         .plugin(
-            tauri_plugin_store::Builder::new()
+            tauri_plugin_store::Builder
+                ::new()
                 .default_serialize_fn(|cache| Ok(serde_json::to_vec(cache)?))
-                .build(),
+                .build()
         )
         .plugin(tauri_plugin_http::init())
         .plugin(tauri_plugin_prevent_default::init())
         .plugin(
-            tauri_plugin_window_state::Builder::default()
+            tauri_plugin_window_state::Builder
+                ::default()
                 .with_state_flags(
-                    StateFlags::all() & !StateFlags::VISIBLE & !StateFlags::DECORATIONS,
+                    StateFlags::all() & !StateFlags::VISIBLE & !StateFlags::DECORATIONS
                 )
-                .build(),
+                .build()
         )
         .plugin(tauri_plugin_clipboard_manager::init())
         .plugin(tauri_plugin_notification::init())
-        .plugin(tauri_plugin_single_instance::init(|app, _args, _cwd| {
-            if let Some(window) = app.get_webview_window("main") {
-                let _ = window.set_focus();
-            }
-        }))
+        .plugin(
+            tauri_plugin_single_instance::init(|app, _args, _cwd| {
+                if let Some(window) = app.get_webview_window("main") {
+                    let _ = window.set_focus();
+                }
+            })
+        )
         .plugin(tauri_plugin_dialog::init())
         .plugin(tauri_plugin_fs::init())
         .plugin(tauri_plugin_os::init())
         .plugin(tauri_plugin_opener::init())
-        .invoke_handler(tauri::generate_handler![
-            download,
-            launch_game,
-            folder_size,
-            verify_signature,
-            cancel_download,
-            move_game_data,
-            open_game_folder,
-            remove_stale_executable
-        ])
+        .invoke_handler(
+            tauri::generate_handler![
+                download,
+                launch_game,
+                folder_size,
+                verify_signature,
+                cancel_download,
+                move_game_data,
+                open_game_folder,
+                remove_stale_executable
+            ]
+        )
         .setup(|app| {
             let custom_dir = app
                 .path()
@@ -759,21 +759,22 @@ pub fn run() {
                 use tauri_plugin_cli::CliExt;
 
                 match app.cli().matches() {
-                    Ok(matches) => match matches.args.get("no-check-updates") {
-                        Some(arg) => {
-                            if arg.value == false {
-                                let handle = app.handle().clone();
-                                tauri::async_runtime::spawn(async move {
-                                    update(handle, window.clone()).await.unwrap();
-                                });
-                            } else {
-                                let mut new_url = window.url().unwrap();
-                                new_url.set_path("/main");
-                                let _ = window.navigate(new_url);
+                    Ok(matches) =>
+                        match matches.args.get("no-check-updates") {
+                            Some(arg) => {
+                                if arg.value == false {
+                                    let handle = app.handle().clone();
+                                    tauri::async_runtime::spawn(async move {
+                                        update(handle, window.clone()).await.unwrap();
+                                    });
+                                } else {
+                                    let mut new_url = window.url().unwrap();
+                                    new_url.set_path("/main");
+                                    let _ = window.navigate(new_url);
+                                }
                             }
+                            None => {}
                         }
-                        None => {}
-                    },
                     Err(_) => {}
                 }
             }
@@ -786,15 +787,13 @@ pub fn run() {
         builder = builder.plugin(tauri_plugin_decorum::init());
     }
 
-    builder
-        .run(tauri::generate_context!())
-        .expect("error while running tauri application");
+    builder.run(tauri::generate_context!()).expect("error while running tauri application");
 }
 
 #[cfg(not(debug_assertions))]
 async fn update(
     app: tauri::AppHandle,
-    window: tauri::WebviewWindow,
+    window: tauri::WebviewWindow
 ) -> tauri_plugin_updater::Result<()> {
     use tauri_plugin_os::arch;
 
@@ -818,12 +817,12 @@ async fn update(
         }
     };
 
-    if let Some(update) = app
-        .updater_builder()
-        .target(format!("{}-{}", plat, arch()))
-        .build()?
-        .check()
-        .await?
+    if
+        let Some(update) = app
+            .updater_builder()
+            .target(format!("{}-{}", plat, arch()))
+            .build()?
+            .check().await?
     {
         let mut new_url = window.url().unwrap();
         new_url.set_path("/update/updating");
@@ -833,17 +832,15 @@ async fn update(
 
         let mut downloaded = 0;
 
-        update
-            .download_and_install(
-                |chunk_length, content_length| {
-                    downloaded += chunk_length;
-                    println!("downloaded {downloaded} from {content_length:?}");
-                },
-                || {
-                    println!("download finished");
-                },
-            )
-            .await?;
+        update.download_and_install(
+            |chunk_length, content_length| {
+                downloaded += chunk_length;
+                println!("downloaded {downloaded} from {content_length:?}");
+            },
+            || {
+                println!("download finished");
+            }
+        ).await?;
 
         println!("update installed");
         app.restart();

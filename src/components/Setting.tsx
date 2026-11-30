@@ -1,23 +1,23 @@
-import '@/styles/setting.css'
-import { FontAwesomeIcon } from '@fortawesome/react-fontawesome'
-import { faCheck } from '@fortawesome/free-solid-svg-icons'
-import { SettingProps } from '@/types/SettingProps'
+import "@/styles/setting.css";
+import { FontAwesomeIcon } from "@fortawesome/react-fontawesome";
+import { faCheck } from "@fortawesome/free-solid-svg-icons";
+import { SettingProps } from "@/types/SettingProps";
 
-export function Setting ({
+export function Setting({
   label,
   value,
   onChange,
   className,
   title,
-  disabled
+  disabled,
 }: SettingProps) {
   return (
     <div className={`flex items-center gap-2 mb-2 ${className}`} title={title}>
-      <label className='text-white text-lg'>{label}</label>
-      <div className='setting-checkbox-wrapper'>
+      <label className="text-white text-lg">{label}</label>
+      <div className="setting-checkbox-wrapper">
         <input
-          type='checkbox'
-          className='setting-checkbox'
+          type="checkbox"
+          className="setting-checkbox"
           checked={value}
           disabled={disabled}
           onChange={() => onChange(!value)}
@@ -25,5 +25,5 @@ export function Setting ({
         {value && <FontAwesomeIcon icon={faCheck} />}
       </div>
     </div>
-  )
+  );
 }

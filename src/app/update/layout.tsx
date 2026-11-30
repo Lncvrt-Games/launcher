@@ -1,35 +1,35 @@
-'use client'
+"use client";
 
-import '@/styles/globals.css'
-import { platform } from '@tauri-apps/plugin-os'
-import { Roboto } from 'next/font/google'
-import { useEffect, useState } from 'react'
+import "@/styles/globals.css";
+import { platform } from "@tauri-apps/plugin-os";
+import { Roboto } from "next/font/google";
+import { useEffect, useState } from "react";
 
 const roboto = Roboto({
-  subsets: ['latin']
-})
+  subsets: ["latin"],
+});
 
-export default function RootLayout ({
-  children
+export default function RootLayout({
+  children,
 }: {
-  children: React.ReactNode
+  children: React.ReactNode;
 }) {
-  const [platformName, setPlatformName] = useState<string | null>(null)
+  const [platformName, setPlatformName] = useState<string | null>(null);
 
   useEffect(() => {
-    setTimeout(() => setPlatformName(platform()), 0)
-  }, [])
+    setTimeout(() => setPlatformName(platform()), 0);
+  }, []);
 
   return (
     <>
-      <html lang='en' className={roboto.className}>
-        <body className='dark-theme'>
-          {platformName == 'windows' && (
-            <div className='relative z-2 w-screen border-b border-b-(--col3) h-8.25 bg-(--col1)' />
+      <html lang="en" className={roboto.className}>
+        <body className="dark-theme">
+          {platformName == "windows" && (
+            <div className="relative z-2 w-screen border-b border-b-(--col3) h-8.25 bg-(--col1)" />
           )}
           <div
             className={`w-screen ${
-              platformName == 'windows' ? 'h-[calc(100vh-64px)]' : 'h-screen'
+              platformName == "windows" ? "h-[calc(100vh-64px)]" : "h-screen"
             } flex items-center justify-center`}
           >
             {children}
@@ -37,5 +37,5 @@ export default function RootLayout ({
         </body>
       </html>
     </>
-  )
+  );
 }
