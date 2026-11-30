@@ -17,7 +17,7 @@ use std::{
     time::Duration,
 };
 use tauri::window::{ ProgressBarState, ProgressBarStatus };
-use tauri::{ AppHandle, Emitter, Manager };
+use tauri::{ AppHandle, Emitter, Manager, WebviewUrl, WebviewWindow, WebviewWindowBuilder };
 use tauri_plugin_os::platform;
 use tauri_plugin_window_state::StateFlags;
 use tokio::io::AsyncReadExt;
@@ -669,6 +669,43 @@ fn remove_stale_executable(app: AppHandle, version: String, executable: String) 
     }
 }
 
+fn create_main_window(app: &AppHandle) -> WebviewWindow {
+    let mut builder = WebviewWindowBuilder::new(&*app, "main", WebviewUrl::App("/main".into()))
+        .title("Lncvrt Games Launcher")
+        .center();
+    #[cfg(target_os = "windows")]
+    {
+        builder = builder
+            .inner_size(1000.0, 532.0)
+            .min_inner_size(1000.0, 532.0)
+            .decorations(false)
+            .shadow(true);
+    }
+    #[cfg(not(target_os = "windows"))]
+    {
+        builder = builder.inner_size(1000.0, 500.0).min_inner_size(1000.0, 500.0);
+    }
+    #[cfg(target_os = "macos")]
+    {
+        use tauri::TitleBarStyle;
+        builder = builder.hidden_title(true).title_bar_style(TitleBarStyle::Overlay);
+    }
+    let window = builder
+        .build()
+        .map_err(|e| e.to_string())
+        .unwrap();
+
+    #[cfg(target_os = "windows")]
+    {
+        use tauri_plugin_decorum::WebviewWindowExt;
+        if let Err(e) = window.create_overlay_titlebar() {
+            eprintln!("Failed to create overlay titlebar: {:?}", e);
+        }
+    }
+
+    return window;
+}
+
 #[cfg_attr(mobile, tauri::mobile_entry_point)]
 pub fn run() {
     #[allow(unused)]
@@ -738,21 +775,11 @@ pub fn run() {
                 custom_data_dir: RwLock::new(custom_dir),
             });
 
-            let window = app.get_webview_window("main").unwrap();
             let app_handle = app.handle().clone();
 
-            window.on_window_event(move |event| {
-                if let tauri::WindowEvent::CloseRequested { .. } = event {
-                    app_handle.exit(0);
-                }
-            });
-
-            #[cfg(target_os = "windows")]
+            #[cfg(debug_assertions)]
             {
-                use tauri_plugin_decorum::WebviewWindowExt;
-                if let Err(e) = window.create_overlay_titlebar() {
-                    eprintln!("Failed to create overlay titlebar: {:?}", e);
-                }
+                create_main_window(&app_handle);
             }
             #[cfg(not(debug_assertions))]
             {
@@ -763,14 +790,12 @@ pub fn run() {
                         match matches.args.get("no-check-updates") {
                             Some(arg) => {
                                 if arg.value == false {
-                                    let handle = app.handle().clone();
-                                    tauri::async_runtime::spawn(async move {
-                                        update(handle, window.clone()).await.unwrap();
-                                    });
+                                    // let handle = app.handle().clone();
+                                    // tauri::async_runtime::spawn(async move {
+                                    //     update(handle, window.clone()).await.unwrap();
+                                    // });
                                 } else {
-                                    let mut new_url = window.url().unwrap();
-                                    new_url.set_path("/main");
-                                    let _ = window.navigate(new_url);
+                                    create_main_window(&app_handle);
                                 }
                             }
                             None => {}
