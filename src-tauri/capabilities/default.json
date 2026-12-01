@@ -2,7 +2,7 @@
   "$schema": "../gen/schemas/desktop-schema.json",
   "identifier": "default",
   "description": "Capability for the main window",
-  "windows": ["main"],
+  "windows": ["main", "updater"],
   "permissions": [
     "core:default",
     "opener:default",
@@ -20,6 +20,7 @@
     "core:window:allow-request-user-attention",
     "core:window:allow-show",
     "core:window:allow-hide",
+    "core:window:allow-destroy",
     "core:webview:allow-create-webview-window",
     "fs:default",
     "fs:allow-remove",
@@ -44,6 +45,7 @@
     {
       "identifier": "http:default",
       "allow": [
+        { "url": "https://games.lncvrt.xyz/api/launcher/can-skip-update" },
         { "url": "https://games.lncvrt.xyz/api/launcher/versions" },
         { "url": "https://games.lncvrt.xyz/api/launcher/download" },
         { "url": "https://games.lncvrt.xyz/api/launcher/mods" },

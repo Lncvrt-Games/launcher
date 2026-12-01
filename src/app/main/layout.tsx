@@ -43,6 +43,7 @@ import ManageVersionPopup from "@/popups/ManageVersion";
 import ModDownloadsPopup from "@/popups/ModDownloads";
 import VersionChangelogPopup from "@/popups/VersionChangelog";
 import ManageGamePopup from "@/popups/ManageGame";
+import { WebviewWindow } from "@tauri-apps/api/webviewWindow";
 
 const roboto = Roboto({
   subsets: ["latin"],
@@ -784,6 +785,13 @@ export default function RootLayout({
       }
 
       setLoading(false);
+
+      const updaterWindow = await WebviewWindow.getByLabel("updater");
+      await updaterWindow?.hide();
+      const window = getCurrentWindow();
+      window.show();
+      window.setFocus();
+      await updaterWindow?.destroy();
     })();
   }, []);
 

@@ -1,6 +1,6 @@
 {
   "identifier": "windows-capability",
   "platforms": ["windows"],
-  "windows": ["main"],
+  "windows": ["main", "updater"],
   "permissions": ["decorum:allow-show-snap-overlay"]
 }
