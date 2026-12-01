@@ -26,6 +26,9 @@ export default function SettingsPage() {
     theme,
     customDataLocation,
     downloadProgress,
+    accountSession,
+    accountId,
+    accountName,
   } = useGlobal();
 
   return (
@@ -124,21 +127,22 @@ export default function SettingsPage() {
               onChange={async (val) => {
                 await settings?.set("theme", val);
 
-                const window = await WebviewWindow.getByLabel(
-                  "berrydashleaderboards",
-                );
-                if (window) {
-                  await window.close();
-
-                  new WebviewWindow("berrydashleaderboards", {
-                    title: "Berry Dash Leaderboards",
-                    url:
-                      "https://games.lncvrt.xyz/game/berry-dash/leaderboards?launcher=1&theme=" +
-                      val,
-                    width: 800,
-                    height: 600,
-                    resizable: false,
-                    maximizable: false,
+                if (await WebviewWindow.getByLabel("berrydashchatroom")) {
+                  await invoke("navigate_window", {
+                    label: "berrydashchatroom",
+                    url: `https://games.lncvrt.xyz/game/berry-dash/chatroom?launcher=${version}&theme=${val}&accountToken=${accountSession}&accountId=${accountId}&accountName=${accountName}`,
+                  });
+                }
+                if (await WebviewWindow.getByLabel("berrydashleaderboards")) {
+                  await invoke("navigate_window", {
+                    label: "berrydashleaderboards",
+                    url: `https://games.lncvrt.xyz/game/berry-dash/leaderboards?launcher=${version}&theme=${val}`,
+                  });
+                }
+                if (await WebviewWindow.getByLabel("georayschatroom")) {
+                  await invoke("navigate_window", {
+                    label: "georayschatroom",
+                    url: `https://games.lncvrt.xyz/game/geometry-rays/chatroom?launcher=${version}&theme=${val}`,
                   });
                 }
               }}

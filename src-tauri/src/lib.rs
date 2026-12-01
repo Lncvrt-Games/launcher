@@ -17,7 +17,7 @@ use std::{
     time::Duration,
 };
 use tauri::window::{ProgressBarState, ProgressBarStatus};
-use tauri::{AppHandle, Emitter, Manager, WebviewUrl, WebviewWindow, WebviewWindowBuilder};
+use tauri::{AppHandle, Emitter, Manager, Url, WebviewUrl, WebviewWindow, WebviewWindowBuilder};
 use tauri_plugin_os::platform;
 use tauri_plugin_window_state::StateFlags;
 use tokio::io::AsyncReadExt;
@@ -818,6 +818,15 @@ async fn updater_skip_update(app: AppHandle) {
     let _ = create_main_window(&app);
 }
 
+#[tauri::command]
+fn navigate_window(app: AppHandle, label: String, url: String) -> Result<(), String> {
+    let win = app
+        .get_webview_window(&label)
+        .ok_or_else(|| format!("Unable to find Window: {}", label))?;
+    let url: Url = url.parse().map_err(|e| format!("Invalid URL: {}", e))?;
+    win.navigate(url).map_err(|e| e.to_string())
+}
+
 #[cfg_attr(mobile, tauri::mobile_entry_point)]
 pub fn run() {
     #[allow(unused)]
@@ -864,7 +873,8 @@ pub fn run() {
             #[cfg(not(debug_assertions))]
             updater_approve_update,
             #[cfg(not(debug_assertions))]
-            updater_skip_update
+            updater_skip_update,
+            navigate_window
         ])
         .setup(|app| {
             #[cfg(not(debug_assertions))]
