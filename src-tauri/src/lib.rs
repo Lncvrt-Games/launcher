@@ -746,7 +746,7 @@ fn create_updater_window(
     version_name: String,
     changelog: String,
 ) -> WebviewWindow {
-    let window = WebviewWindowBuilder::new(
+    let mut builder = WebviewWindowBuilder::new(
         &*app,
         "updater",
         WebviewUrl::App(
@@ -761,12 +761,19 @@ fn create_updater_window(
     .title("Lncvrt Games Launcher")
     .visible(false)
     .center()
-    .inner_size(400.0, 265.0)
     .resizable(false)
-    .maximizable(false)
-    .build()
-    .map_err(|e| e.to_string())
-    .unwrap();
+    .maximizable(false);
+
+    #[cfg(target_os = "macos")]
+    {
+        builder = builder.inner_size(400.0, 265.0 + 32.0);
+    }
+    #[cfg(not(target_os = "macos"))]
+    {
+        builder = builder.inner_size(400.0, 265.0);
+    }
+
+    let window = builder.build().map_err(|e| e.to_string()).unwrap();
 
     let app_handle = app.clone();
     window.on_window_event(move |event| {
@@ -929,12 +936,7 @@ pub fn run() {
 
 #[cfg(not(debug_assertions))]
 async fn update(app: tauri::AppHandle) -> tauri_plugin_updater::Result<()> {
-    if let Some(update) = app
-        .updater_builder()
-        .build()?
-        .check()
-        .await?
-    {
+    if let Some(update) = app.updater_builder().build()?.check().await? {
         let update_clone = update.clone();
         create_updater_window(
             &app,
