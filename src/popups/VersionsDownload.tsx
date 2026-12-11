@@ -21,6 +21,9 @@ export default function VersionsDownloadPopup () {
   if (!selectedGame || !game) return null
 
   const list = getSpecialVersionsList(selectedGame)
+  const allIds = list.map(v => v.id)
+  const allSelected =
+    list.length > 0 && list.every(v => selectedVersionList.includes(v.id))
 
   return (
     <>
@@ -108,25 +111,20 @@ export default function VersionsDownloadPopup () {
         <button
           className='button btntheme1 w-fit mt-2 ml-2 -mb-4'
           onClick={() => {
-            const allIds = list.map(v => v.id)
             setSelectedVersionList(prev =>
-              list.length > 0 &&
-              list.every(v => selectedVersionList.includes(v.id))
+              allSelected
                 ? prev.filter(id => !allIds.includes(id))
                 : [...prev, ...allIds]
             )
           }}
+          disabled={list.map(v => v.id).length == 0}
           title={
-            list.length > 0 &&
-            list.every(v => selectedVersionList.includes(v.id))
+            allSelected
               ? 'Click to remove all selected versions for download.'
               : 'Click to add all selected versions for download.'
           }
         >
-          {list.length > 0 &&
-          list.every(v => selectedVersionList.includes(v.id))
-            ? 'Remove All'
-            : 'Add All'}
+          {allSelected ? 'Remove All' : 'Add All'}
         </button>
       </div>
     </>
