@@ -1,0 +1,144 @@
+name: Release
+
+on:
+  push:
+    tags:
+      - "[0-9]+.[0-9]+.[0-9]+"
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  build:
+    name: ${{ matrix.name }}
+    runs-on: ${{ matrix.os }}
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - name: Linux x64
+            os: ubuntu-latest
+            args: ""
+          - name: Linux arm64
+            os: ubuntu-arm
+            args: ""
+          - name: Windows x64
+            os: windows-latest
+            args: --target x86_64-pc-windows-msvc
+            rust_targets: x86_64-pc-windows-msvc
+          - name: Windows arm64
+            os: windows-latest
+            args: --target aarch64-pc-windows-msvc
+            rust_targets: aarch64-pc-windows-msvc
+          - name: macOS arm64
+            os: macos-latest
+            args: --target aarch64-apple-darwin
+            rust_targets: aarch64-apple-darwin
+          - name: macOS x64
+            os: macos-latest
+            args: --target x86_64-apple-darwin
+            rust_targets: x86_64-apple-darwin
+
+    steps:
+      - name: Require a tag
+        if: github.ref_type != 'tag'
+        shell: bash
+        run: |
+          echo "Run this workflow from a tag (e.g. 1.0.0), not a branch." >&2
+          exit 1
+
+      - uses: actions/checkout@v7
+
+      - name: Extract changelog for this version
+        id: changelog
+        shell: bash
+        env:
+          TAG: ${{ github.ref_name }}
+        run: |
+          # Find the changelog in the repo root, ignoring case
+          file=$(find . -maxdepth 1 -type f -iname 'changelog.md' | head -n 1)
+          if [ -z "$file" ]; then
+            echo "No changelog.md in the repo root at this tag. Files here:" >&2
+            ls -la >&2
+            exit 1
+          fi
+
+          # Grab everything under "# v<tag>" up to the next "# " heading
+          body=$(tr -d '\r' < "$file" | awk -v want="# v${TAG}" '
+            { line = $0; sub(/[ \t]+$/, "", line) }
+            line == want { found = 1; next }
+            /^# / && found { exit }
+            found { print }
+          ' | sed '/./,$!d')
+
+          if [ -z "$body" ]; then
+            echo "No section '# v${TAG}' (or it is empty) in $file" >&2
+            exit 1
+          fi
+
+          {
+            echo "body<<CHANGELOG_EOF"
+            echo "$body"
+            echo "CHANGELOG_EOF"
+          } >> "$GITHUB_OUTPUT"
+
+      - name: Install Linux dependencies
+        if: runner.os == 'Linux'
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y \
+            libwebkit2gtk-4.1-dev \
+            libappindicator3-dev \
+            librsvg2-dev \
+            patchelf
+
+      - uses: oven-sh/setup-bun@v2
+
+      - uses: dtolnay/rust-toolchain@stable
+        with:
+          targets: ${{ matrix.rust_targets }}
+
+      - uses: swatinem/rust-cache@v2
+        with:
+          workspaces: ./src-tauri -> target
+          key: ${{ matrix.name }}
+
+      - name: Install frontend dependencies
+        run: bun install --frozen-lockfile
+
+      - uses: tauri-apps/tauri-action@v1
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          TAURI_SIGNING_PRIVATE_KEY: ${{ secrets.TAURI_SIGNING_PRIVATE_KEY }}
+          TAURI_SIGNING_PRIVATE_KEY_PASSWORD: ${{ secrets.TAURI_SIGNING_PRIVATE_KEY_PASSWORD }}
+        with:
+          tauriScript: bun tauri
+          tagName: ${{ github.ref_name }}
+          releaseName: v${{ github.ref_name }}
+          releaseBody: ${{ steps.changelog.outputs.body }}
+          releaseDraft: true
+          prerelease: false
+          args: ${{ matrix.args }}
+
+  publish:
+    name: Publish release
+    needs: build
+    runs-on: ubuntu-latest
+    steps:
+      - name: Publish draft release
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          REPO: ${{ github.repository }}
+          TAG: ${{ github.ref_name }}
+        run: |
+          id=$(gh api "repos/$REPO/releases" --paginate \
+            --jq ".[] | select(.tag_name == \"$TAG\" and .draft) | .id" | head -n1)
+
+          if [ -z "$id" ]; then
+            echo "No draft release found for tag $TAG" >&2
+            exit 1
+          fi
+
+          gh api -X PATCH "repos/$REPO/releases/$id" -F draft=false
+
