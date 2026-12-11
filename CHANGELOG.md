@@ -1,3 +1,7 @@
+# v1.10.1
+
+- Allow selecting versions across multiple games to queue for download
+
 # v1.10.0
 
 - Overhaul the updater system, allowing you to view the changelog, skip updates, and see detailed progress of the update while it's in process!
