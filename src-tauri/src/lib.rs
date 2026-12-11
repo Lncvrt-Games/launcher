@@ -957,29 +957,8 @@ pub fn run() {
 
 #[cfg(not(debug_assertions))]
 async fn update(app: tauri::AppHandle) -> tauri_plugin_updater::Result<()> {
-    use tauri_plugin_os::arch;
-
-    let plat = {
-        #[cfg(target_os = "linux")]
-        {
-            if std::path::Path::new("/etc/debian_version").exists() {
-                "linux-debian"
-            } else if std::path::Path::new("/etc/redhat-release").exists() {
-                "linux-redhat"
-            } else {
-                create_updater_outdated_window(&app);
-                return Ok(());
-            }
-        }
-        #[cfg(not(target_os = "linux"))]
-        {
-            platform()
-        }
-    };
-
     if let Some(update) = app
         .updater_builder()
-        .target(format!("{}-{}", plat, arch()))
         .build()?
         .check()
         .await?
@@ -990,7 +969,7 @@ async fn update(app: tauri::AppHandle) -> tauri_plugin_updater::Result<()> {
             update_clone.version,
             update_clone
                 .body
-                .unwrap_or("No changelog provided".to_string()),
+                .unwrap_or("(No changelog for this release)".to_string()),
         );
         let state = app.state::<PendingUpdate>();
         *state.0.lock().await = Some(update);
