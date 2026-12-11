@@ -1,6 +1,7 @@
 # v1.10.1
 
 - Allow selecting versions across multiple games to queue for download
+- Add refresh login to account menu
 
 # v1.10.0
 

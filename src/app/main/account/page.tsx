@@ -349,12 +349,16 @@ function AccountLoggedIn () {
   const { account, accountName, setServerVersionList } = useGlobal()
   const [changingUsername, setChangingUsername] = useState<boolean>(false)
   const [changingPassword, setChangingPassword] = useState<boolean>(false)
+  const [refreshLogin, setRefreshLogin] = useState<boolean>(false)
 
   if (changingUsername)
     return <AccountChangeUsername setChangingUsername={setChangingUsername} />
 
   if (changingPassword)
     return <AccountChangePassword setChangingPassword={setChangingPassword} />
+
+  if (refreshLogin)
+    return <AccountRefreshLogin setRefreshLogin={setRefreshLogin} />
 
   return (
     <>
@@ -373,6 +377,12 @@ function AccountLoggedIn () {
             className='button btntheme1'
           >
             Change password
+          </button>
+          <button
+            onClick={() => setRefreshLogin(true)}
+            className='button btntheme1'
+          >
+            Refresh login
           </button>
           <button
             onClick={async () => {
@@ -403,6 +413,119 @@ function AccountLoggedIn () {
             Logout
           </button>
         </div>
+      </div>
+    </>
+  )
+}
+
+function AccountRefreshLogin ({
+  setRefreshLogin
+}: {
+  setRefreshLogin: Dispatch<SetStateAction<boolean>>
+}) {
+  const { account, setServerVersionList } = useGlobal()
+  const [username, setUsername] = useState<string>('')
+  const [password, setPassword] = useState<string>('')
+
+  return (
+    <>
+      <p className='text-3xl ml-4 mt-4'>Account Refresh Login</p>
+      <div className='ml-4 mt-4 bg-(--col1) border border-(--col3) rounded-lg p-4 w-fit h-fit'>
+        <form
+          className='flex flex-col gap-2'
+          onSubmit={async e => {
+            e.preventDefault()
+
+            const response = await fetch(
+              'https://games.lncvrt.xyz/api/account/login',
+              {
+                method: 'POST',
+                headers: {
+                  'Content-Type': 'application/json'
+                },
+                body: JSON.stringify({
+                  username,
+                  password
+                })
+              }
+            )
+            const signature = response.headers.get('x-signature') ?? ''
+            const data = await response.json()
+            if (
+              response.status != 200 ||
+              !(await verifySignature(JSON.stringify(data), signature))
+            ) {
+              await message(
+                "Failed to login, there was an issue validating the data wasn't tampered with.",
+                { title: 'Request tampered', kind: 'error' }
+              )
+              return
+            }
+            if (data.success) {
+              const response2 = await fetch(
+                'https://games.lncvrt.xyz/api/launcher/versions',
+                {
+                  headers: {
+                    Requester: 'LncvrtGamesLauncherClient',
+                    ClientVersion: await app.getVersion(),
+                    ClientPlatform: platform() + '-' + arch(),
+                    Authorization: data.data.session
+                  }
+                }
+              )
+              const signature2 = response2.headers.get('x-signature') ?? ''
+              const data2 = await response2.json()
+              if (
+                response2.status == 200 &&
+                (await verifySignature(JSON.stringify(data2), signature2))
+              ) {
+                setServerVersionList(data2)
+              }
+
+              await account?.set('session', data.data.session)
+              await account?.set('name', data.data.username)
+              await account?.set('id', data.data.id)
+              await account?.set('admin', data.data.admin)
+              setRefreshLogin(false)
+            } else {
+              await message(data.message || 'n/a', {
+                title: 'Failed to refresh login',
+                kind: 'error'
+              })
+            }
+          }}
+        >
+          <input
+            id='username'
+            name='username'
+            placeholder='Username'
+            type='username'
+            value={username}
+            onChange={e => setUsername(e.target.value)}
+            required
+            className='input-field btntheme1'
+          />
+          <input
+            id='password'
+            name='password'
+            placeholder='Password'
+            type='password'
+            value={password}
+            onChange={e => setPassword(e.target.value)}
+            required
+            className='input-field btntheme1'
+          />
+          <button type='submit' className='button btntheme1'>
+            Refresh Login
+          </button>
+          <button
+            type='button'
+            className='button btntheme1'
+            onClick={() => setRefreshLogin(false)}
+          >
+            Back
+          </button>
+        </form>
       </div>
     </>
   )
