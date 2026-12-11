@@ -9,7 +9,7 @@ import Image from 'next/image'
 import prettyBytes from 'pretty-bytes'
 import { useEffect, useRef, useState } from 'react'
 
-export default function UpdatingPage() {
+export default function UpdatingPage () {
   const [started, setStarted] = useState<boolean>(false)
   const [finishing, setFinishing] = useState<boolean>(false)
   const [done, setDone] = useState<boolean>(false)
@@ -40,10 +40,10 @@ export default function UpdatingPage() {
     }
 
     const setupListeners = async () => {
-      const addListener = async <T>(
+      async function addListener<T> (
         eventName: string,
         handler: (payload: T) => void
-      ) => {
+      ) {
         const unlisten = await listen<T>(eventName, event => {
           if (!cancelled) {
             handler(event.payload)
