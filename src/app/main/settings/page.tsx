@@ -3,7 +3,7 @@
 import { Setting } from '@/components/Setting'
 import { useGlobal } from '@/providers/GlobalProvider'
 import { copyToClipboard } from '@/lib/clipboard'
-import { platform } from '@tauri-apps/plugin-os'
+import { arch, platform } from '@tauri-apps/plugin-os'
 import { confirm, message, open } from '@tauri-apps/plugin-dialog'
 import { invoke } from '@tauri-apps/api/core'
 import Dropdown from '@/components/Dropdown'
@@ -13,6 +13,8 @@ import { BaseDirectory, exists, readDir, remove } from '@tauri-apps/plugin-fs'
 import { openPath } from '@tauri-apps/plugin-opener'
 import { appLocalDataDir } from '@tauri-apps/api/path'
 import { getCurrentWindow } from '@tauri-apps/api/window'
+import { app } from '@tauri-apps/api'
+import { verifySignature } from '@/lib/util'
 
 export default function SettingsPage () {
   const {
@@ -28,7 +30,8 @@ export default function SettingsPage () {
     downloadProgress,
     accountSession,
     accountId,
-    accountName
+    accountName,
+    setServerVersionList
   } = useGlobal()
 
   return (
@@ -282,6 +285,50 @@ export default function SettingsPage () {
             }}
           >
             Delete invalid/unavailable games
+          </button>
+          <button
+            className='button btntheme1'
+            title="If a new game version was added while the launcher was open, you can refresh it so it get's added here."
+            onClick={async () => {
+              try {
+                const response = await fetch(
+                  'https://games.lncvrt.xyz/api/launcher/versions',
+                  {
+                    headers: {
+                      Requester: 'LncvrtGamesLauncherClient',
+                      ClientVersion: await app.getVersion(),
+                      ClientPlatform: platform() + '-' + arch(),
+                      Authorization: accountSession ?? ''
+                    }
+                  }
+                )
+
+                const signature = response.headers.get('x-signature') ?? ''
+                const data = await response.json()
+                if (
+                  response.status == 200 &&
+                  (await verifySignature(JSON.stringify(data), signature))
+                ) {
+                  setServerVersionList(data)
+                  await message('The version manifest is now updated!', {
+                    title: 'Version manifest refreshed',
+                    kind: 'info'
+                  })
+                } else {
+                  await message(
+                    'Failed to get version manifest, please try again later.',
+                    { title: 'Error fetching launcher manifest', kind: 'error' }
+                  )
+                }
+              } catch {
+                await message(
+                  'Failed to get version manifest, please try again later.',
+                  { title: 'Error fetching launcher manifest', kind: 'error' }
+                )
+              }
+            }}
+          >
+            Refresh version manifest
           </button>
           <button
             className='button btntheme1'
