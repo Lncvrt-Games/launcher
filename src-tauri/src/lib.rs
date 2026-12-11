@@ -779,34 +779,6 @@ fn create_updater_window(
 }
 
 #[cfg(not(debug_assertions))]
-#[cfg(target_os = "linux")]
-fn create_updater_outdated_window(app: &AppHandle) -> WebviewWindow {
-    let window = WebviewWindowBuilder::new(
-        &*app,
-        "updater",
-        WebviewUrl::App("/updater/outdated".into()),
-    )
-    .title("Lncvrt Games Launcher")
-    .visible(false)
-    .center()
-    .inner_size(400.0, 265.0)
-    .resizable(false)
-    .maximizable(false)
-    .build()
-    .map_err(|e| e.to_string())
-    .unwrap();
-
-    let app_handle = app.clone();
-    window.on_window_event(move |event| {
-        if let tauri::WindowEvent::CloseRequested { .. } = event {
-            app_handle.exit(0);
-        }
-    });
-
-    return window;
-}
-
-#[cfg(not(debug_assertions))]
 #[tauri::command]
 async fn updater_approve_update(app: AppHandle) -> Result<(), String> {
     let update = ({
