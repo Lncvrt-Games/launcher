@@ -1,17 +1,17 @@
-"use client";
+'use client'
 
 import {
   faArrowUpRightFromSquare,
-  faHardDrive,
-} from "@fortawesome/free-solid-svg-icons";
-import { FontAwesomeIcon } from "@fortawesome/react-fontawesome";
-import { useGlobal } from "@/providers/GlobalProvider";
-import { invoke } from "@tauri-apps/api/core";
-import { useEffect, useState } from "react";
-import prettyBytes from "pretty-bytes";
-import { openFolder } from "@/lib/util";
+  faHardDrive
+} from '@fortawesome/free-solid-svg-icons'
+import { FontAwesomeIcon } from '@fortawesome/react-fontawesome'
+import { useGlobal } from '@/providers/GlobalProvider'
+import { invoke } from '@tauri-apps/api/core'
+import { useEffect, useState } from 'react'
+import prettyBytes from 'pretty-bytes'
+import { openFolder } from '@/lib/util'
 
-export default function ManageVersionPopup() {
+export default function ManageVersionPopup () {
   const {
     versionsList,
     serverVersionList,
@@ -22,36 +22,36 @@ export default function ManageVersionPopup() {
     setPopupMode,
     setSelectedVersionList,
     downloadVersions,
-    uninstallVersion,
-  } = useGlobal();
-  const [versionSize, setVersionSize] = useState<number>(0);
+    uninstallVersion
+  } = useGlobal()
+  const [versionSize, setVersionSize] = useState<number>(0)
 
   useEffect(() => {
-    if (viewingInfoFromDownloads) return;
-    invoke<string>("folder_size", {
-      version: managingVersion,
-    }).then((size) => {
-      setVersionSize(Number(size));
-    });
-  }, [managingVersion, setVersionSize, viewingInfoFromDownloads]);
+    if (viewingInfoFromDownloads) return
+    invoke<string>('folder_size', {
+      version: managingVersion
+    }).then(size => {
+      setVersionSize(Number(size))
+    })
+  }, [managingVersion, setVersionSize, viewingInfoFromDownloads])
 
-  if (!managingVersion) return null;
+  if (!managingVersion) return null
 
   const versionInfo = serverVersionList?.versions.find(
-    (vf) => vf.id == managingVersion,
-  );
+    vf => vf.id == managingVersion
+  )
 
   return (
     <>
-      <p className="text-xl text-center">Viewing {versionInfo?.displayName}</p>
-      <div className="popup-content h-full w-full flex justify-center items-center flex-col gap-2">
-        <div className="flex flex-row gap-2 justify-center">
+      <p className='text-xl text-center'>Viewing {versionInfo?.displayName}</p>
+      <div className='popup-content h-full w-full flex justify-center items-center flex-col gap-2'>
+        <div className='flex flex-row gap-2 justify-center'>
           {!viewingInfoFromDownloads && (
-            <div className="entry-info-item btntheme2">
+            <div className='entry-info-item btntheme2'>
               <p>
-                Installed{" "}
+                Installed{' '}
                 {new Intl.DateTimeFormat(undefined).format(
-                  versionsList[managingVersion] ?? 0,
+                  versionsList[managingVersion] ?? 0
                 )}
               </p>
             </div>
@@ -59,26 +59,26 @@ export default function ManageVersionPopup() {
           {versionInfo && (
             <>
               {versionInfo.releaseDate != 0 && (
-                <div className="entry-info-item btntheme2">
+                <div className='entry-info-item btntheme2'>
                   <p>
-                    Released{" "}
+                    Released{' '}
                     {new Intl.DateTimeFormat(undefined).format(
                       versionInfo?.releaseDate
                         ? versionInfo.releaseDate * 1000
-                        : 0,
+                        : 0
                     )}
                   </p>
                 </div>
               )}
               {versionInfo.changelog && (
                 <div
-                  className="entry-info-item btntheme2"
+                  className='entry-info-item btntheme2'
                   onClick={() => setPopupMode(4)}
                 >
                   <p>View Changelog</p>
                   <FontAwesomeIcon
                     icon={faArrowUpRightFromSquare}
-                    color="lightgray"
+                    color='lightgray'
                   />
                 </div>
               )}
@@ -86,56 +86,56 @@ export default function ManageVersionPopup() {
           )}
         </div>
         {!viewingInfoFromDownloads && (
-          <div className="flex flex-row gap-2 justify-center">
-            <div className="entry-info-item btntheme2">
-              <FontAwesomeIcon icon={faHardDrive} color="lightgray" />
+          <div className='flex flex-row gap-2 justify-center'>
+            <div className='entry-info-item btntheme2'>
+              <FontAwesomeIcon icon={faHardDrive} color='lightgray' />
               <p>
-                Size on disk:{" "}
+                Size on disk:{' '}
                 {prettyBytes(versionSize, {
                   minimumFractionDigits: 2,
-                  maximumFractionDigits: 2,
+                  maximumFractionDigits: 2
                 })}
               </p>
             </div>
             <div
-              className="entry-info-item btntheme2"
+              className='entry-info-item btntheme2'
               onClick={async () => openFolder(managingVersion)}
               title="Click to browse the game's files."
             >
               Open Folder
               <FontAwesomeIcon
                 icon={faArrowUpRightFromSquare}
-                color="lightgray"
+                color='lightgray'
               />
             </div>
             <div
-              className="entry-info-item btntheme2"
+              className='entry-info-item btntheme2'
               onClick={async () => {
-                closePopup();
-                uninstallVersion(managingVersion);
+                closePopup()
+                uninstallVersion(managingVersion)
               }}
-              title="Click to uninstall this game. This will NOT remove any progress or any save files."
+              title='Click to uninstall this game. This will NOT remove any progress or any save files.'
             >
               Uninstall
             </div>
             <div
-              className="entry-info-item btntheme2"
+              className='entry-info-item btntheme2'
               onClick={async () => {
                 //change popup to downloads
-                setManagingVersion(null);
-                setPopupMode(1);
+                setManagingVersion(null)
+                setPopupMode(1)
 
                 //uninstall
-                uninstallVersion(managingVersion);
+                uninstallVersion(managingVersion)
 
                 //reinstall
-                setSelectedVersionList([managingVersion]);
+                setSelectedVersionList([managingVersion])
                 await downloadVersions([
                   {
                     id: managingVersion,
-                    type: 0,
-                  },
-                ]);
+                    type: 0
+                  }
+                ])
               }}
               title="Click to reinstall this game. This will NOT remove any progress or any save files. This WILL uninstall any modifications to the game's executable files."
             >
@@ -145,5 +145,5 @@ export default function ManageVersionPopup() {
         )}
       </div>
     </>
-  );
+  )
 }
