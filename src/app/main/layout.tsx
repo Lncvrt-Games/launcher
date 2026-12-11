@@ -359,7 +359,6 @@ export default function RootLayout ({
   const closePopup = useCallback(() => {
     if (popupMode == 0 && selectedGame && pathname === '/main/library') {
       setSelectedGame(null)
-      setSelectedVersionList([])
     } else if (viewingInfoFromDownloads) {
       setViewingInfoFromDownloads(false)
       setPopupMode(0)

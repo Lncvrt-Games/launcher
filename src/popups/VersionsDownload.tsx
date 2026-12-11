@@ -110,18 +110,23 @@ export default function VersionsDownloadPopup () {
           onClick={() => {
             const allIds = list.map(v => v.id)
             setSelectedVersionList(prev =>
-              prev.length === allIds.length ? [] : allIds
+              list.length > 0 &&
+              list.every(v => selectedVersionList.includes(v.id))
+                ? prev.filter(id => !allIds.includes(id))
+                : [...prev, ...allIds]
             )
           }}
           title={
-            selectedVersionList.length === list.length
+            list.length > 0 &&
+            list.every(v => selectedVersionList.includes(v.id))
               ? 'Click to remove all selected versions for download.'
               : 'Click to add all selected versions for download.'
           }
         >
-          {selectedVersionList.length === list.length
-            ? 'Deselect All'
-            : 'Select All'}
+          {list.length > 0 &&
+          list.every(v => selectedVersionList.includes(v.id))
+            ? 'Remove All'
+            : 'Add All'}
         </button>
       </div>
     </>

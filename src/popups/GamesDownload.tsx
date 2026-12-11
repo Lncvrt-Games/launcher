@@ -14,7 +14,10 @@ export default function GamesDownloadPopup () {
     setShowPopup,
     setFadeOut,
     setViewingInfoFromDownloads,
-    developerMode
+    developerMode,
+    downloadVersions,
+    selectedVersionList,
+    setSelectedVersionList
   } = useGlobal()
 
   return (
@@ -60,6 +63,35 @@ export default function GamesDownloadPopup () {
               </button>
             </div>
           ))}
+      </div>
+      <div className='flex justify-center'>
+        <button
+          className='button btntheme1 w-fit mt-2 -mb-4'
+          onClick={async () => {
+            await downloadVersions(
+              selectedVersionList.map(versionId => ({
+                id: versionId,
+                type: 0
+              }))
+            )
+            setPopupMode(1)
+          }}
+          disabled={selectedVersionList.length == 0}
+          title={`Download ${selectedVersionList.length} version${
+            selectedVersionList.length == 1 ? '' : 's'
+          }.`}
+        >
+          Download {selectedVersionList.length} version
+          {selectedVersionList.length == 1 ? '' : 's'}
+        </button>
+        <button
+          className='button btntheme1 w-fit mt-2 ml-2 -mb-4'
+          onClick={() => setSelectedVersionList([])}
+          disabled={selectedVersionList.length == 0}
+          title='Click to remove all selected versions for download.'
+        >
+          Remove All
+        </button>
       </div>
     </>
   )
