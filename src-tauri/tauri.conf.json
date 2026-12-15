@@ -4,10 +4,10 @@
   "version": "1.10.1",
   "identifier": "xyz.lncvrt.games-launcher",
   "build": {
-    "beforeDevCommand": "next dev --webpack",
-    "devUrl": "http://localhost:3000",
-    "beforeBuildCommand": "next build",
-    "frontendDist": "../out"
+    "beforeDevCommand": "bun run dev",
+    "devUrl": "http://localhost:5173",
+    "beforeBuildCommand": "bun run build",
+    "frontendDist": "../build/client"
   },
   "app": {
     "macOSPrivateApi": true,
