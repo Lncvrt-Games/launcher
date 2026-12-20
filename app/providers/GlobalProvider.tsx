@@ -45,7 +45,10 @@ type GlobalCtxType = {
   setViewingInfoFromDownloads: Dispatch<SetStateAction<boolean>>
   showModInfo: Mod | null
   setShowModInfo: Dispatch<SetStateAction<Mod | null>>
-  getSpecialVersionsList: (game?: number) => GameVersion[]
+  getSpecialVersionsList: (
+    game?: number,
+    versionCategory?: number
+  ) => GameVersion[]
   settings: Store | null
   versions: Store | null
   account: Store | null
@@ -64,6 +67,10 @@ type GlobalCtxType = {
   accountAdmin: boolean
   managingGame: number | null
   setManagingGame: Dispatch<SetStateAction<number | null>>
+  managingCategory: number | null
+  setManagingCategory: Dispatch<SetStateAction<number | null>>
+  downloadCategory: number | null
+  setDownloadCategory: Dispatch<SetStateAction<number | null>>
   needsRevisionUpdate: (
     lastRevision: number | undefined,
     version: string

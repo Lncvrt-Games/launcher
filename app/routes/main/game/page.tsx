@@ -23,6 +23,9 @@ export default function GamePage () {
     setSelectedGame,
     category,
     setCategory,
+    setDownloadCategory,
+    setManagingGame,
+    setManagingCategory,
     downloadVersions,
     downloadProgress,
     linuxUseWine,
@@ -175,6 +178,7 @@ export default function GamePage () {
             className='button btntheme1'
             onClick={() => {
               setSelectedGame(id)
+              setDownloadCategory(category == -1 ? null : category)
               setPopupMode(0)
               setShowPopup(true)
               setFadeOut(false)
@@ -213,8 +217,16 @@ export default function GamePage () {
                 <div
                   key={key}
                   className='main-entry'
-                  title='Click to view category.'
+                  title='Click to view category. Right-click to view category info.'
                   onClick={() => setCategory(Number(key))}
+                  onContextMenu={e => {
+                    e.preventDefault()
+                    setManagingGame(id)
+                    setManagingCategory(Number(key))
+                    setPopupMode(6)
+                    setShowPopup(true)
+                    setFadeOut(false)
+                  }}
                 >
                   <div className='h-18 w-screen relative'>
                     {developerMode && (

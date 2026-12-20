@@ -39,6 +39,7 @@ import DownloadsPopup from '../../popups/Downloads'
 import ManageVersionPopup from '../../popups/ManageVersion'
 import ModDownloadsPopup from '../../popups/ModDownloads'
 import VersionChangelogPopup from '../../popups/VersionChangelog'
+import ManageCategoryPopup from '../../popups/ManageCategory'
 import ManageGamePopup from '../../popups/ManageGame'
 import { WebviewWindow } from '@tauri-apps/api/webviewWindow'
 import { Outlet, useLocation } from 'react-router'
@@ -63,6 +64,8 @@ export default function RootLayout () {
   const [isProcessingQueue, setIsProcessingQueue] = useState<boolean>(false)
   const [managingVersion, setManagingVersion] = useState<string | null>(null)
   const [managingGame, setManagingGame] = useState<number | null>(null)
+  const [managingCategory, setManagingCategory] = useState<number | null>(null)
+  const [downloadCategory, setDownloadCategory] = useState<number | null>(null)
   const [viewingInfoFromDownloads, setViewingInfoFromDownloads] =
     useState<boolean>(false)
   const [selectedGame, setSelectedGame] = useState<number | null>(null)
@@ -325,7 +328,10 @@ export default function RootLayout () {
     modsList
   ])
 
-  function getSpecialVersionsList (game?: number): GameVersion[] {
+  function getSpecialVersionsList (
+    game?: number,
+    versionCategory?: number
+  ): GameVersion[] {
     if (!serverVersionList) return []
 
     return serverVersionList.versions
@@ -334,7 +340,8 @@ export default function RootLayout () {
         if (platformName == 'linux' && v.wine && !linuxUseWine) return false
 
         if (game && v.game != game) return false
-        if (category != -1 && v.category != category) return false
+        if (versionCategory !== undefined && v.category != versionCategory)
+          return false
         if (downloadProgress.length != 0) {
           return !downloadProgress.some(d => d.version === v.id)
         }
@@ -346,8 +353,18 @@ export default function RootLayout () {
       })
   }
 
+  const downloadCategoryLocked =
+    pathname === '/main/game' && downloadCategory === category
+
   const closePopup = useCallback(() => {
-    if (popupMode == 0 && selectedGame && pathname === '/main/library') {
+    if (
+      popupMode == 0 &&
+      selectedGame &&
+      downloadCategory != null &&
+      !downloadCategoryLocked
+    ) {
+      setDownloadCategory(null)
+    } else if (popupMode == 0 && selectedGame && pathname === '/main/library') {
       setSelectedGame(null)
     } else if (viewingInfoFromDownloads) {
       setViewingInfoFromDownloads(false)
@@ -360,7 +377,15 @@ export default function RootLayout () {
       setFadeOut(true)
       setTimeout(() => setShowPopup(false), 200)
     }
-  }, [popupMode, selectedGame, pathname, viewingInfoFromDownloads, showModInfo])
+  }, [
+    popupMode,
+    selectedGame,
+    downloadCategory,
+    downloadCategoryLocked,
+    pathname,
+    viewingInfoFromDownloads,
+    showModInfo
+  ])
 
   const needsRevisionUpdate = (
     lastRevision: number | undefined,
@@ -908,6 +933,10 @@ export default function RootLayout () {
                 accountAdmin,
                 managingGame,
                 setManagingGame,
+                managingCategory,
+                setManagingCategory,
+                downloadCategory,
+                setDownloadCategory,
                 needsRevisionUpdate,
                 uninstallVersion,
                 launchGame
@@ -940,6 +969,7 @@ export default function RootLayout () {
                           setManagingVersion(null)
                           setSelectedGame(null)
                         }
+                        setDownloadCategory(null)
                         setFadeOut(true)
                         setTimeout(() => setShowPopup(false), 200)
                       }
@@ -954,7 +984,9 @@ export default function RootLayout () {
                           icon={
                             (popupMode == 0 &&
                               selectedGame &&
-                              pathname === '/main/library') ||
+                              (pathname === '/main/library' ||
+                                (downloadCategory != null &&
+                                  !downloadCategoryLocked))) ||
                             viewingInfoFromDownloads ||
                             (popupMode == 3 && showModInfo) ||
                             popupMode == 4
@@ -977,6 +1009,8 @@ export default function RootLayout () {
                         <VersionChangelogPopup />
                       ) : popupMode === 5 ? (
                         <ManageGamePopup />
+                      ) : popupMode === 6 ? (
+                        <ManageCategoryPopup />
                       ) : null}
                     </div>
                   </div>

@@ -9,6 +9,7 @@ export default function GamesDownloadPopup () {
   const {
     serverVersionList,
     setSelectedGame,
+    setDownloadCategory,
     setManagingGame,
     setPopupMode,
     setShowPopup,
@@ -56,7 +57,10 @@ export default function GamesDownloadPopup () {
               </p>
               <button
                 className='button btntheme3'
-                onClick={() => setSelectedGame(g.id)}
+                onClick={() => {
+                  setDownloadCategory(null)
+                  setSelectedGame(g.id)
+                }}
                 title='Click to view versions of the game.'
               >
                 <FontAwesomeIcon icon={faArrowUpRightFromSquare} /> View

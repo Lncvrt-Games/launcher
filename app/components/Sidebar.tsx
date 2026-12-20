@@ -35,6 +35,7 @@ export default function Sidebar () {
     setCategory,
     linuxUseWine,
     setManagingGame,
+    setManagingCategory,
     settings,
     developerMode,
     accountName,
@@ -221,7 +222,15 @@ export default function Sidebar () {
                         setCategory(Number(key))
                         navigate('/main/game?id=' + i.id)
                       }}
-                      title="Click to view this game's category."
+                      onContextMenu={e => {
+                        e.preventDefault()
+                        setManagingGame(i.id)
+                        setManagingCategory(Number(key))
+                        setPopupMode(6)
+                        setShowPopup(true)
+                        setFadeOut(false)
+                      }}
+                      title="Click to view this game's category. Right-click to view category info."
                     >
                       <div className='flex items-center'>
                         <FontAwesomeIcon icon={faGamepad} className='mr-1' />
