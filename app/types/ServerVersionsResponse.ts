@@ -1,5 +1,5 @@
-import { Game } from './Game'
-import { GameVersion } from './GameVersion'
+import type { Game } from './Game'
+import type { GameVersion } from './GameVersion'
 
 export interface ServerVersionsResponse {
   versions: GameVersion[]
