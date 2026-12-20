@@ -37,6 +37,8 @@ tauri-plugin-store = "2.5.1"
 hex = "0.4.3"
 ed25519-dalek = { version = "3.0.0", features = ["pkcs8"] }
 pem = "4.0.1"
+md-5 = "0.11"
+sha1 = "0.11"
 
 [target.'cfg(any(target_os = "windows", target_os = "linux"))'.dependencies]
 sysinfo = "0.40.5"

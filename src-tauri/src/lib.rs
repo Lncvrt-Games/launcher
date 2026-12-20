@@ -1,10 +1,12 @@
+mod checksum;
+
 use base64::Engine;
+use checksum::verify_checksum;
 use dashmap::DashMap;
 use ed25519_dalek::pkcs8::DecodePublicKey;
 use ed25519_dalek::{Signature, Verifier, VerifyingKey};
 use futures_util::stream::StreamExt;
 use pem::parse;
-use sha2::{Digest, Sha512};
 use std::fs;
 use std::path::Path;
 use std::sync::{OnceLock, RwLock};
@@ -20,7 +22,6 @@ use tauri::window::{ProgressBarState, ProgressBarStatus};
 use tauri::{AppHandle, Emitter, Manager, Url, WebviewUrl, WebviewWindow, WebviewWindowBuilder};
 use tauri_plugin_os::platform;
 use tauri_plugin_window_state::StateFlags;
-use tokio::io::AsyncReadExt;
 use tokio::{io::AsyncWriteExt, time::timeout};
 use zip::ZipArchive;
 use zip::result::ZipError;
@@ -369,32 +370,14 @@ async fn download(
 
     let _ = app.emit("download-hash-checking", format!("{}", &name));
 
-    let download_hash = {
-        let mut file = match tokio::fs::File::open(&download_part_path).await {
-            Ok(f) => f,
-            Err(_) => {
-                return "-1".to_string();
-            }
-        };
-        let mut hasher = Sha512::new();
-        let mut buffer = [0u8; 8192];
-        loop {
-            let bytes_read = match file.read(&mut buffer).await {
-                Ok(n) => n,
-                Err(_) => {
-                    return "-1".to_string();
-                }
-            };
-            if bytes_read == 0 {
-                break;
-            }
-            hasher.update(&buffer[..bytes_read]);
+    let hash_matches = match verify_checksum(&download_part_path, &hash).await {
+        Ok(matches) => matches,
+        Err(_) => {
+            return "-1".to_string();
         }
-        drop(file);
-        hex::encode(hasher.finalize())
     };
 
-    if hash != download_hash {
+    if !hash_matches {
         let _ = tokio::fs::remove_file(&download_part_path).await;
         let _ = window.set_progress_bar(ProgressBarState {
             status: Some(ProgressBarStatus::None),
