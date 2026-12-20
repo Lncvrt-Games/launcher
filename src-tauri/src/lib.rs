@@ -98,8 +98,12 @@ fn err_str<E: std::fmt::Display>(e: E) -> String {
 }
 
 fn is_safe_relative(path: &Path) -> bool {
-    path.components()
-        .all(|c| matches!(c, std::path::Component::Normal(_) | std::path::Component::CurDir))
+    path.components().all(|c| {
+        matches!(
+            c,
+            std::path::Component::Normal(_) | std::path::Component::CurDir
+        )
+    })
 }
 
 #[derive(Clone, Copy, PartialEq, Eq)]
@@ -128,28 +132,30 @@ fn detect_archive(path: &Path) -> std::io::Result<ArchiveKind> {
     }
     let h = &head[..n];
 
-    Ok(if h.starts_with(b"PK\x03\x04")
-        || h.starts_with(b"PK\x05\x06")
-        || h.starts_with(b"PK\x07\x08")
-    {
-        ArchiveKind::Zip
-    } else if h.starts_with(b"Rar!\x1A\x07") {
-        ArchiveKind::Rar
-    } else if h.starts_with(&[0x37, 0x7A, 0xBC, 0xAF, 0x27, 0x1C]) {
-        ArchiveKind::SevenZ
-    } else if h.get(257..262) == Some(b"ustar".as_slice()) {
-        ArchiveKind::Tar
-    } else if h.starts_with(&[0x1F, 0x8B]) {
-        ArchiveKind::Gzip
-    } else if h.starts_with(b"BZh") {
-        ArchiveKind::Bzip2
-    } else if h.starts_with(&[0xFD, b'7', b'z', b'X', b'Z', 0x00]) {
-        ArchiveKind::Xz
-    } else if h.starts_with(&[0x28, 0xB5, 0x2F, 0xFD]) {
-        ArchiveKind::Zstd
-    } else {
-        ArchiveKind::Unknown
-    })
+    Ok(
+        if h.starts_with(b"PK\x03\x04")
+            || h.starts_with(b"PK\x05\x06")
+            || h.starts_with(b"PK\x07\x08")
+        {
+            ArchiveKind::Zip
+        } else if h.starts_with(b"Rar!\x1A\x07") {
+            ArchiveKind::Rar
+        } else if h.starts_with(&[0x37, 0x7A, 0xBC, 0xAF, 0x27, 0x1C]) {
+            ArchiveKind::SevenZ
+        } else if h.get(257..262) == Some(b"ustar".as_slice()) {
+            ArchiveKind::Tar
+        } else if h.starts_with(&[0x1F, 0x8B]) {
+            ArchiveKind::Gzip
+        } else if h.starts_with(b"BZh") {
+            ArchiveKind::Bzip2
+        } else if h.starts_with(&[0xFD, b'7', b'z', b'X', b'Z', 0x00]) {
+            ArchiveKind::Xz
+        } else if h.starts_with(&[0x28, 0xB5, 0x2F, 0xFD]) {
+            ArchiveKind::Zstd
+        } else {
+            ArchiveKind::Unknown
+        },
+    )
 }
 
 fn strip_compression_ext(name: &str) -> Option<String> {
@@ -194,7 +200,11 @@ fn decompress_stream(kind: ArchiveKind, src: &Path, dst: &Path) -> Result<(), St
     output.flush().map_err(err_str)
 }
 
-fn extract_zip(archive: &Path, out_dir: &Path, progress: &dyn Fn(usize, usize)) -> Result<(), String> {
+fn extract_zip(
+    archive: &Path,
+    out_dir: &Path,
+    progress: &dyn Fn(usize, usize),
+) -> Result<(), String> {
     let file = File::open(archive).map_err(err_str)?;
     let mut zip = ZipArchive::new(BufReader::new(file)).map_err(err_str)?;
     let total = zip.len();
@@ -386,6 +396,7 @@ async fn download(
     hash: String,
     download_type: i8,
     mod_id: String,
+    subfolder: Option<String>,
 ) -> String {
     let _ = app.emit("download-start", format!("{}", name));
     let window = app.get_webview_window("main").expect("main window missing");
@@ -622,11 +633,47 @@ async fn download(
         return "-1".to_string();
     }
 
+    if download_type == 0 {
+        if let Some(subfolder) = subfolder.as_deref().filter(|s| !s.trim().is_empty()) {
+            if apply_subfolder(&game_path, &name, subfolder).await.is_err() {
+                let _ = window.set_progress_bar(ProgressBarState {
+                    status: Some(ProgressBarStatus::None),
+                    progress: Some(0),
+                });
+                return "-1".to_string();
+            }
+        }
+    }
+
     let _ = window.set_progress_bar(ProgressBarState {
         status: Some(ProgressBarStatus::None),
         progress: Some(0),
     });
     "1".to_string()
+}
+
+async fn apply_subfolder(game_path: &Path, name: &str, subfolder: &str) -> Result<(), String> {
+    let rel = Path::new(subfolder);
+    if !is_safe_relative(rel) {
+        return Err("Unsafe subfolder".into());
+    }
+
+    let version_dir = game_path.join(name);
+    let src = version_dir.join(rel);
+    if !tokio::fs::metadata(&src).await.map_err(err_str)?.is_dir() {
+        return Err("Subfolder not found".into());
+    }
+
+    let tmp = game_path.join(format!("{}.subfolder-tmp", name));
+    let _ = tokio::fs::remove_dir_all(&tmp).await;
+    tokio::fs::rename(&src, &tmp).await.map_err(err_str)?;
+    tokio::fs::remove_dir_all(&version_dir)
+        .await
+        .map_err(err_str)?;
+    tokio::fs::rename(&tmp, &version_dir)
+        .await
+        .map_err(err_str)?;
+    Ok(())
 }
 
 #[allow(unused_variables)]

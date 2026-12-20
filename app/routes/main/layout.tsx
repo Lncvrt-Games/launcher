@@ -253,7 +253,8 @@ export default function RootLayout () {
         name: info.id,
         hash: data.data.hash,
         downloadType: downloadInfo.type,
-        modId: String(downloadInfo.modId ?? '')
+        modId: String(downloadInfo.modId ?? ''),
+        subfolder: info.subfolder ?? null
       })
 
       if (res === '1') {

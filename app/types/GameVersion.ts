@@ -9,6 +9,7 @@ export interface GameVersion {
   category: number
   lastRevision: number
   download: number | undefined
+  subfolder: string | null | undefined
   executable: string
   modSupportDownload: number | undefined
 }
