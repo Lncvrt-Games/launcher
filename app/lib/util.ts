@@ -1,8 +1,6 @@
 import { message } from "@tauri-apps/plugin-dialog";
 import { invoke } from "@tauri-apps/api/core";
 
-const requestSigningKey = 'LS0tLS1CRUdJTiBQVUJMSUMgS0VZLS0tLS0KTUNvd0JRWURLMlZ3QXlFQVJiK1N5c0VQemRYaGN4OWtyMy9rY3NNNURheDZRS1Q0VXZ3bW9PbWd2UHc9Ci0tLS0tRU5EIFBVQkxJQyBLRVktLS0tLQo='
-
 export const openFolder = async (name: string) => {
   try {
     await invoke("open_game_folder", { version: name });
@@ -33,7 +31,7 @@ export const verifySignature = async (body: string, signature: string) => {
     const result = await invoke<boolean>("verify_signature", {
       body: body ?? "",
       signature: signature ?? "",
-      publicKey: requestSigningKey,
+      publicKey: import.meta.env.VITE_PUBLIC_SIGNING_KEY ?? "",
     });
     return Boolean(result);
   } catch {
