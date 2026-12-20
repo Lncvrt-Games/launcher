@@ -880,146 +880,152 @@ export default function RootLayout () {
     }
   }, [settings, versions, account])
 
+  useEffect(() => {
+    const allThemes = ['dark-theme', 'red-theme', 'blue-theme', 'purple-theme']
+    const root = document.documentElement
+    const body = document.body
+
+    root.classList.remove(...allThemes)
+    body.classList.remove(...allThemes)
+
+    root.classList.add(`${theme}-theme`)
+    body.classList.add(`${theme}-theme`)
+  }, [theme])
+
   return (
-    <>
-      <html lang='en'>
-        <body className={theme + '-theme'}>
-          {!loading && (
-            <GlobalProvider
-              value={{
-                serverVersionList,
-                setServerVersionList,
-                selectedVersionList,
-                setSelectedVersionList,
-                downloadProgress,
-                setDownloadProgress,
-                showPopup,
-                setShowPopup,
-                popupMode,
-                setPopupMode,
-                fadeOut,
-                setFadeOut,
-                managingVersion,
-                setManagingVersion,
-                setSelectedGame,
-                viewingInfoFromDownloads,
-                version,
-                downloadVersions,
-                category,
-                setCategory,
-                downloadQueue,
-                setDownloadQueue,
-                closePopup,
-                selectedGame,
-                setViewingInfoFromDownloads,
-                showModInfo,
-                setShowModInfo,
-                getSpecialVersionsList,
-                settings,
-                versions,
-                account,
-                sidebarShowGames,
-                linuxUseWine,
-                linuxWineCommand,
-                theme,
-                customDataLocation,
-                developerMode,
-                versionsList,
-                modsList,
-                launchesList,
-                accountSession,
-                accountId,
-                accountName,
-                accountAdmin,
-                managingGame,
-                setManagingGame,
-                managingCategory,
-                setManagingCategory,
-                downloadCategory,
-                setDownloadCategory,
-                needsRevisionUpdate,
-                uninstallVersion,
-                launchGame
+    !loading && (
+      <GlobalProvider
+        value={{
+          serverVersionList,
+          setServerVersionList,
+          selectedVersionList,
+          setSelectedVersionList,
+          downloadProgress,
+          setDownloadProgress,
+          showPopup,
+          setShowPopup,
+          popupMode,
+          setPopupMode,
+          fadeOut,
+          setFadeOut,
+          managingVersion,
+          setManagingVersion,
+          setSelectedGame,
+          viewingInfoFromDownloads,
+          version,
+          downloadVersions,
+          category,
+          setCategory,
+          downloadQueue,
+          setDownloadQueue,
+          closePopup,
+          selectedGame,
+          setViewingInfoFromDownloads,
+          showModInfo,
+          setShowModInfo,
+          getSpecialVersionsList,
+          settings,
+          versions,
+          account,
+          sidebarShowGames,
+          linuxUseWine,
+          linuxWineCommand,
+          theme,
+          customDataLocation,
+          developerMode,
+          versionsList,
+          modsList,
+          launchesList,
+          accountSession,
+          accountId,
+          accountName,
+          accountAdmin,
+          managingGame,
+          setManagingGame,
+          managingCategory,
+          setManagingCategory,
+          downloadCategory,
+          setDownloadCategory,
+          needsRevisionUpdate,
+          uninstallVersion,
+          launchGame
+        }}
+      >
+        <div
+          tabIndex={0}
+          onKeyDown={e => {
+            if (showPopup && e.key === 'Escape') closePopup()
+          }}
+        >
+          <Sidebar />
+          {platformName == 'windows' && (
+            <div className='relative z-2 ml-59.75 w-[calc(100vw-239px)] border-b border-b-(--col3) h-8.25 bg-(--col1)' />
+          )}
+          <div className='relative z-0'>
+            <main className='ml-60'>
+              <Outlet />
+            </main>
+          </div>
+          {showPopup && (
+            <div
+              className={`popup-overlay ${fadeOut ? 'fade-out' : ''}`}
+              onClick={(e: React.MouseEvent<HTMLDivElement>) => {
+                if (e.target === e.currentTarget) {
+                  if (showModInfo) setShowModInfo(null)
+                  if (viewingInfoFromDownloads) {
+                    setPopupMode(0)
+                    setViewingInfoFromDownloads(false)
+                    setManagingVersion(null)
+                    setSelectedGame(null)
+                  }
+                  setDownloadCategory(null)
+                  setFadeOut(true)
+                  setTimeout(() => setShowPopup(false), 200)
+                }
               }}
             >
-              <div
-                tabIndex={0}
-                onKeyDown={e => {
-                  if (showPopup && e.key === 'Escape') closePopup()
-                }}
-              >
-                <Sidebar />
-                {platformName == 'windows' && (
-                  <div className='relative z-2 ml-59.75 w-[calc(100vw-239px)] border-b border-b-(--col3) h-8.25 bg-(--col1)' />
-                )}
-                <div className='relative z-0'>
-                  <main className='ml-60'>
-                    <Outlet />
-                  </main>
-                </div>
-                {showPopup && (
-                  <div
-                    className={`popup-overlay ${fadeOut ? 'fade-out' : ''}`}
-                    onClick={(e: React.MouseEvent<HTMLDivElement>) => {
-                      if (e.target === e.currentTarget) {
-                        if (showModInfo) setShowModInfo(null)
-                        if (viewingInfoFromDownloads) {
-                          setPopupMode(0)
-                          setViewingInfoFromDownloads(false)
-                          setManagingVersion(null)
-                          setSelectedGame(null)
-                        }
-                        setDownloadCategory(null)
-                        setFadeOut(true)
-                        setTimeout(() => setShowPopup(false), 200)
-                      }
-                    }}
-                  >
-                    <div className='popup-box'>
-                      <button
-                        className='popup-top-button left-2 btntheme1'
-                        onClick={() => closePopup()}
-                      >
-                        <FontAwesomeIcon
-                          icon={
-                            (popupMode == 0 &&
-                              selectedGame &&
-                              (pathname === '/main/library' ||
-                                (downloadCategory != null &&
-                                  !downloadCategoryLocked))) ||
-                            viewingInfoFromDownloads ||
-                            (popupMode == 3 && showModInfo) ||
-                            popupMode == 4
-                              ? faChevronLeft
-                              : faXmark
-                          }
-                        />
-                      </button>
-                      {popupMode === 0 && selectedGame ? (
-                        <VersionsDownloadPopup />
-                      ) : popupMode === 0 && !selectedGame ? (
-                        <GamesDownloadPopup />
-                      ) : popupMode === 1 ? (
-                        <DownloadsPopup />
-                      ) : popupMode === 2 ? (
-                        <ManageVersionPopup />
-                      ) : popupMode === 3 ? (
-                        <ModDownloadsPopup />
-                      ) : popupMode === 4 ? (
-                        <VersionChangelogPopup />
-                      ) : popupMode === 5 ? (
-                        <ManageGamePopup />
-                      ) : popupMode === 6 ? (
-                        <ManageCategoryPopup />
-                      ) : null}
-                    </div>
-                  </div>
-                )}
+              <div className='popup-box'>
+                <button
+                  className='popup-top-button left-2 btntheme1'
+                  onClick={() => closePopup()}
+                >
+                  <FontAwesomeIcon
+                    icon={
+                      (popupMode == 0 &&
+                        selectedGame &&
+                        (pathname === '/main/library' ||
+                          (downloadCategory != null &&
+                            !downloadCategoryLocked))) ||
+                      viewingInfoFromDownloads ||
+                      (popupMode == 3 && showModInfo) ||
+                      popupMode == 4
+                        ? faChevronLeft
+                        : faXmark
+                    }
+                  />
+                </button>
+                {popupMode === 0 && selectedGame ? (
+                  <VersionsDownloadPopup />
+                ) : popupMode === 0 && !selectedGame ? (
+                  <GamesDownloadPopup />
+                ) : popupMode === 1 ? (
+                  <DownloadsPopup />
+                ) : popupMode === 2 ? (
+                  <ManageVersionPopup />
+                ) : popupMode === 3 ? (
+                  <ModDownloadsPopup />
+                ) : popupMode === 4 ? (
+                  <VersionChangelogPopup />
+                ) : popupMode === 5 ? (
+                  <ManageGamePopup />
+                ) : popupMode === 6 ? (
+                  <ManageCategoryPopup />
+                ) : null}
               </div>
-            </GlobalProvider>
+            </div>
           )}
-        </body>
-      </html>
-    </>
+        </div>
+      </GlobalProvider>
+    )
   )
 }
