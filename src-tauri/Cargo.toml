@@ -39,6 +39,13 @@ ed25519-dalek = { version = "3.0.0", features = ["pkcs8"] }
 pem = "4.0.1"
 md-5 = "0.11.0"
 sha1 = "0.11.0"
+tar = "0.4.47"
+flate2 = "1.1.11"
+bzip2 = "0.6.1"
+zstd = "0.14.5"
+lzma-rs = "0.3.0"
+sevenz-rust2 = "0.29.0"
+unrar = "0.5.8"
 
 [target.'cfg(any(target_os = "windows", target_os = "linux"))'.dependencies]
 sysinfo = "0.40.5"

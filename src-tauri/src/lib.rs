@@ -13,7 +13,7 @@ use std::sync::{OnceLock, RwLock};
 use std::time::Instant;
 use std::{
     fs::{File, create_dir_all},
-    io::{BufReader, copy},
+    io::{BufReader, BufWriter, Write, copy},
     path::PathBuf,
     process::Command,
     time::Duration,
@@ -93,51 +93,250 @@ fn should_skip(name: &str) -> bool {
         || name.ends_with(".DS_Store")
 }
 
-async fn unzip_to_dir(app: AppHandle, zip_path: PathBuf, out_dir: PathBuf, name: String) -> String {
-    let _ = app.emit("unzip-start", format!("{}", name));
-    let res = tauri::async_runtime::spawn_blocking(move || {
-        let file = File::open(zip_path)?;
-        let mut archive = ZipArchive::new(BufReader::new(file))?;
-        let total = archive.len();
+fn err_str<E: std::fmt::Display>(e: E) -> String {
+    e.to_string()
+}
 
-        for i in 0..total {
-            let mut entry = archive.by_index(i)?;
-            let entry_name = entry.name()?;
+fn is_safe_relative(path: &Path) -> bool {
+    path.components()
+        .all(|c| matches!(c, std::path::Component::Normal(_) | std::path::Component::CurDir))
+}
 
-            if should_skip(&entry_name) {
-                continue;
-            }
+#[derive(Clone, Copy, PartialEq, Eq)]
+enum ArchiveKind {
+    Zip,
+    Rar,
+    SevenZ,
+    Tar,
+    Gzip,
+    Bzip2,
+    Xz,
+    Zstd,
+    Unknown,
+}
 
-            let outpath = out_dir.join(&*entry_name);
-            if !outpath.starts_with(&out_dir) {
-                return Err(ZipError::InvalidArchive("Path traversal detected".into()));
-            }
+fn detect_archive(path: &Path) -> std::io::Result<ArchiveKind> {
+    let mut file = File::open(path)?;
+    let mut head = [0u8; 300];
+    let mut n = 0;
+    while n < head.len() {
+        let read = std::io::Read::read(&mut file, &mut head[n..])?;
+        if read == 0 {
+            break;
+        }
+        n += read;
+    }
+    let h = &head[..n];
 
-            if entry.is_dir() {
-                create_dir_all(&outpath)?;
+    Ok(if h.starts_with(b"PK\x03\x04")
+        || h.starts_with(b"PK\x05\x06")
+        || h.starts_with(b"PK\x07\x08")
+    {
+        ArchiveKind::Zip
+    } else if h.starts_with(b"Rar!\x1A\x07") {
+        ArchiveKind::Rar
+    } else if h.starts_with(&[0x37, 0x7A, 0xBC, 0xAF, 0x27, 0x1C]) {
+        ArchiveKind::SevenZ
+    } else if h.get(257..262) == Some(b"ustar".as_slice()) {
+        ArchiveKind::Tar
+    } else if h.starts_with(&[0x1F, 0x8B]) {
+        ArchiveKind::Gzip
+    } else if h.starts_with(b"BZh") {
+        ArchiveKind::Bzip2
+    } else if h.starts_with(&[0xFD, b'7', b'z', b'X', b'Z', 0x00]) {
+        ArchiveKind::Xz
+    } else if h.starts_with(&[0x28, 0xB5, 0x2F, 0xFD]) {
+        ArchiveKind::Zstd
+    } else {
+        ArchiveKind::Unknown
+    })
+}
 
-                #[cfg(unix)]
-                if let Some(mode) = entry.unix_mode() {
-                    std::fs::set_permissions(&outpath, std::fs::Permissions::from_mode(mode))?;
-                }
-            } else {
-                if let Some(parent) = outpath.parent() {
-                    create_dir_all(parent)?;
-                }
+fn strip_compression_ext(name: &str) -> Option<String> {
+    let lower = name.to_ascii_lowercase();
+    for ext in [".gz", ".bz2", ".xz", ".zst"] {
+        if lower.ends_with(ext) {
+            return Some(name[..name.len() - ext.len()].to_string());
+        }
+    }
+    None
+}
 
-                let mut outfile = File::create(&outpath)?;
-                copy(&mut entry, &mut outfile)?;
+fn url_file_name(url: &str) -> Option<String> {
+    let path = url.split(['?', '#']).next()?;
+    let last = path.rsplit('/').next()?;
+    if last.is_empty() || !is_safe_relative(Path::new(last)) {
+        None
+    } else {
+        Some(last.to_string())
+    }
+}
 
-                #[cfg(unix)]
-                if let Some(mode) = entry.unix_mode() {
-                    std::fs::set_permissions(&outpath, std::fs::Permissions::from_mode(mode))?;
-                }
-            }
+fn decompress_stream(kind: ArchiveKind, src: &Path, dst: &Path) -> Result<(), String> {
+    let mut input = BufReader::new(File::open(src).map_err(err_str)?);
+    let mut output = BufWriter::new(File::create(dst).map_err(err_str)?);
+    match kind {
+        ArchiveKind::Gzip => {
+            copy(&mut flate2::read::GzDecoder::new(input), &mut output).map_err(err_str)?;
+        }
+        ArchiveKind::Bzip2 => {
+            copy(&mut bzip2::read::BzDecoder::new(input), &mut output).map_err(err_str)?;
+        }
+        ArchiveKind::Xz => {
+            lzma_rs::xz_decompress(&mut input, &mut output).map_err(err_str)?;
+        }
+        ArchiveKind::Zstd => {
+            let mut decoder = zstd::stream::read::Decoder::with_buffer(input).map_err(err_str)?;
+            copy(&mut decoder, &mut output).map_err(err_str)?;
+        }
+        _ => return Err("Unsupported compression".into()),
+    }
+    output.flush().map_err(err_str)
+}
 
-            let _ = app.emit("unzip-progress", format!("{}:{}:{}", name, i + 1, total));
+fn extract_zip(archive: &Path, out_dir: &Path, progress: &dyn Fn(usize, usize)) -> Result<(), String> {
+    let file = File::open(archive).map_err(err_str)?;
+    let mut zip = ZipArchive::new(BufReader::new(file)).map_err(err_str)?;
+    let total = zip.len();
+
+    for i in 0..total {
+        let mut entry = zip.by_index(i).map_err(err_str)?;
+        let entry_name = entry.name().map_err(err_str)?.to_string();
+
+        if should_skip(&entry_name) {
+            continue;
+        }
+        if !is_safe_relative(Path::new(&entry_name)) {
+            return Err(ZipError::InvalidArchive("Path traversal detected".into()).to_string());
         }
 
-        Ok::<(), zip::result::ZipError>(())
+        let outpath = out_dir.join(&entry_name);
+
+        if entry.is_dir() {
+            create_dir_all(&outpath).map_err(err_str)?;
+
+            #[cfg(unix)]
+            if let Some(mode) = entry.unix_mode() {
+                std::fs::set_permissions(&outpath, std::fs::Permissions::from_mode(mode))
+                    .map_err(err_str)?;
+            }
+        } else {
+            if let Some(parent) = outpath.parent() {
+                create_dir_all(parent).map_err(err_str)?;
+            }
+
+            let mut outfile = File::create(&outpath).map_err(err_str)?;
+            copy(&mut entry, &mut outfile).map_err(err_str)?;
+
+            #[cfg(unix)]
+            if let Some(mode) = entry.unix_mode() {
+                std::fs::set_permissions(&outpath, std::fs::Permissions::from_mode(mode))
+                    .map_err(err_str)?;
+            }
+        }
+
+        progress(i + 1, total);
+    }
+    Ok(())
+}
+
+fn extract_tar(archive: &Path, out_dir: &Path) -> Result<(), String> {
+    let file = File::open(archive).map_err(err_str)?;
+    let mut tar = tar::Archive::new(BufReader::new(file));
+    for entry in tar.entries().map_err(err_str)? {
+        let mut entry = entry.map_err(err_str)?;
+        let path = entry.path().map_err(err_str)?.into_owned();
+        if !is_safe_relative(&path) {
+            return Err("Path traversal detected".into());
+        }
+        if should_skip(&path.to_string_lossy()) {
+            continue;
+        }
+        if !entry.unpack_in(out_dir).map_err(err_str)? {
+            return Err("Path traversal detected".into());
+        }
+    }
+    Ok(())
+}
+
+fn extract_rar(archive: &Path, out_dir: &Path) -> Result<(), String> {
+    let mut open = unrar::Archive::new(archive)
+        .open_for_processing()
+        .map_err(err_str)?;
+    while let Some(header) = open.read_header().map_err(err_str)? {
+        let entry_path = header.entry().filename.clone();
+        if !is_safe_relative(&entry_path) {
+            return Err("Path traversal detected".into());
+        }
+        open = if should_skip(&entry_path.to_string_lossy()) {
+            header.skip()
+        } else {
+            header.extract_with_base(out_dir)
+        }
+        .map_err(err_str)?;
+    }
+    Ok(())
+}
+
+fn extract_archive(
+    archive: &Path,
+    out_dir: &Path,
+    raw_name: Option<&str>,
+    depth: u8,
+    progress: &dyn Fn(usize, usize),
+) -> Result<(), String> {
+    if depth > 3 {
+        return Err("Archive nested too deeply".into());
+    }
+    create_dir_all(out_dir).map_err(err_str)?;
+
+    match detect_archive(archive).map_err(err_str)? {
+        ArchiveKind::Zip => extract_zip(archive, out_dir, progress),
+        ArchiveKind::Tar => extract_tar(archive, out_dir),
+        ArchiveKind::Rar => extract_rar(archive, out_dir),
+        ArchiveKind::SevenZ => sevenz_rust2::decompress_file(archive, out_dir).map_err(err_str),
+        kind @ (ArchiveKind::Gzip | ArchiveKind::Bzip2 | ArchiveKind::Xz | ArchiveKind::Zstd) => {
+            let mut inner = archive.as_os_str().to_owned();
+            inner.push(format!(".d{}", depth));
+            let inner = PathBuf::from(inner);
+
+            let inner_name = raw_name.and_then(strip_compression_ext);
+            let result = decompress_stream(kind, archive, &inner).and_then(|_| {
+                extract_archive(&inner, out_dir, inner_name.as_deref(), depth + 1, progress)
+            });
+            let _ = fs::remove_file(&inner);
+            result
+        }
+        ArchiveKind::Unknown => {
+            let fname = match raw_name {
+                Some(n) if depth > 0 && is_safe_relative(Path::new(n)) => n,
+                _ => return Err("Unsupported archive format".into()),
+            };
+            fs::copy(archive, out_dir.join(fname))
+                .map(|_| ())
+                .map_err(err_str)
+        }
+    }
+}
+
+async fn extract_archive_to_dir(
+    app: AppHandle,
+    archive_path: PathBuf,
+    out_dir: PathBuf,
+    name: String,
+    raw_name: Option<String>,
+) -> String {
+    let _ = app.emit("unzip-start", format!("{}", name));
+    let res = tauri::async_runtime::spawn_blocking(move || {
+        let progress_app = app.clone();
+        let progress_name = name.clone();
+        let progress = move |i: usize, total: usize| {
+            let _ = progress_app.emit(
+                "unzip-progress",
+                format!("{}:{}:{}", progress_name, i, total),
+            );
+        };
+        extract_archive(&archive_path, &out_dir, raw_name.as_deref(), 0, &progress)
     })
     .await;
 
@@ -202,7 +401,7 @@ async fn download(
     let game_path = base_dir.join("game");
 
     let download_part_path = downloads_path.join(format!("{}.part", name));
-    let download_zip_path = downloads_path.join(format!("{}.zip", name));
+    let download_archive_path = downloads_path.join(format!("{}.archive", name));
 
     if tokio::fs::try_exists(game_path.join(&name))
         .await
@@ -210,7 +409,7 @@ async fn download(
         && !tokio::fs::try_exists(&download_part_path)
             .await
             .is_ok_and(|v| v)
-        && !tokio::fs::try_exists(&download_zip_path)
+        && !tokio::fs::try_exists(&download_archive_path)
             .await
             .is_ok_and(|v| v)
     {
@@ -386,7 +585,7 @@ async fn download(
         return "-1".to_string();
     }
 
-    if let Err(_) = tokio::fs::rename(&download_part_path, &download_zip_path).await {
+    if let Err(_) = tokio::fs::rename(&download_part_path, &download_archive_path).await {
         let _ = window.set_progress_bar(ProgressBarState {
             status: Some(ProgressBarStatus::None),
             progress: Some(0),
@@ -396,9 +595,9 @@ async fn download(
 
     let _ = tokio::fs::create_dir_all(&game_path.join(&name)).await;
 
-    let unzip_res = unzip_to_dir(
+    let unzip_res = extract_archive_to_dir(
         app.clone(),
-        download_zip_path.clone(),
+        download_archive_path.clone(),
         if download_type == 2 {
             game_path
                 .join(&name)
@@ -409,10 +608,11 @@ async fn download(
             game_path.join(&name)
         },
         name.clone(),
+        url_file_name(&url),
     )
     .await;
 
-    let _ = tokio::fs::remove_file(&download_zip_path).await;
+    let _ = tokio::fs::remove_file(&download_archive_path).await;
 
     if unzip_res == "-1" {
         let _ = window.set_progress_bar(ProgressBarState {
