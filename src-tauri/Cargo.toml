@@ -21,10 +21,10 @@ reqwest = { version = "0.13.5", default-features = false, features = [
   "stream",
   "rustls",
 ] }
-tokio = "1.54.2"
+tokio = "1.55.0"
 futures-util = { version = "0.3.34", features = ["io"] }
 tauri-plugin-fs = "2.8.0"
-zip = "9.9.0"
+zip = "9.10.0"
 tauri-plugin-dialog = "2.9.0"
 tauri-plugin-notification = "2.8.1"
 sha2 = "0.11.3"
@@ -37,8 +37,8 @@ tauri-plugin-store = "2.5.1"
 hex = "0.4.3"
 ed25519-dalek = { version = "3.0.0", features = ["pkcs8"] }
 pem = "4.0.1"
-md-5 = "0.11"
-sha1 = "0.11"
+md-5 = "0.11.0"
+sha1 = "0.11.0"
 
 [target.'cfg(any(target_os = "windows", target_os = "linux"))'.dependencies]
 sysinfo = "0.40.5"
