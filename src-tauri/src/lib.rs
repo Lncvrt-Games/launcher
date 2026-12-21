@@ -116,6 +116,7 @@ enum ArchiveKind {
     Bzip2,
     Xz,
     Zstd,
+    Executable,
     Unknown,
 }
 
@@ -152,6 +153,15 @@ fn detect_archive(path: &Path) -> std::io::Result<ArchiveKind> {
             ArchiveKind::Xz
         } else if h.starts_with(&[0x28, 0xB5, 0x2F, 0xFD]) {
             ArchiveKind::Zstd
+        } else if h.starts_with(b"\x7FELF")
+            || h.starts_with(b"MZ")
+            || h.starts_with(&[0xFE, 0xED, 0xFA, 0xCE])
+            || h.starts_with(&[0xFE, 0xED, 0xFA, 0xCF])
+            || h.starts_with(&[0xCE, 0xFA, 0xED, 0xFE])
+            || h.starts_with(&[0xCF, 0xFA, 0xED, 0xFE])
+            || h.starts_with(&[0xCA, 0xFE, 0xBA, 0xBE])
+        {
+            ArchiveKind::Executable
         } else {
             ArchiveKind::Unknown
         },
@@ -316,6 +326,20 @@ fn extract_archive(
             });
             let _ = fs::remove_file(&inner);
             result
+        }
+        ArchiveKind::Executable => {
+            let fname = match raw_name {
+                Some(n) if !n.is_empty() && is_safe_relative(Path::new(n)) => n,
+                _ => return Err("Missing file name for executable".into()),
+            };
+            let dst = out_dir.join(fname);
+            fs::copy(archive, &dst).map_err(err_str)?;
+            #[cfg(unix)]
+            {
+                fs::set_permissions(&dst, fs::Permissions::from_mode(0o755)).map_err(err_str)?;
+            }
+            progress(1, 1);
+            Ok(())
         }
         ArchiveKind::Unknown => {
             let fname = match raw_name {
