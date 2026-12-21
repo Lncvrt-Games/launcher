@@ -96,11 +96,6 @@ export default function VersionsDownloadPopup () {
                       ''
                     )}
                     {c.name}
-                    <span className='text-sm'>
-                      {' '}
-                      ({selectedCount ? `${selectedCount}/` : ''}
-                      {c.versions.length})
-                    </span>
                   </p>
                   <button
                     className='button btntheme3'
