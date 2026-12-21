@@ -388,6 +388,13 @@ fn folder_size(app: AppHandle, version: String) -> String {
     }
 }
 
+async fn dir_has_entries(path: &Path) -> bool {
+    match tokio::fs::read_dir(path).await {
+        Ok(mut entries) => matches!(entries.next_entry().await, Ok(Some(_))),
+        Err(_) => false,
+    }
+}
+
 #[tauri::command]
 async fn download(
     app: AppHandle,
@@ -414,9 +421,7 @@ async fn download(
     let download_part_path = downloads_path.join(format!("{}.part", name));
     let download_archive_path = downloads_path.join(format!("{}.archive", name));
 
-    if tokio::fs::try_exists(game_path.join(&name))
-        .await
-        .is_ok_and(|v| v)
+    if dir_has_entries(&game_path.join(&name)).await
         && !tokio::fs::try_exists(&download_part_path)
             .await
             .is_ok_and(|v| v)
