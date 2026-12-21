@@ -1,3 +1,13 @@
+# v1.10.2
+
+- Fix macOS Updater window
+- Add manage categories menu
+- Add categories to versions downloads menu (like how games are currently seperated)
+- Support for more hashes & compression formats
+- Subfolder support for downloads
+- Fix an issue with downloading versions & them installing even if the target folder was empty (only happened if it already existed, like if a download failed)
+- Add support for downloading raw executables
+
 # v1.10.1
 
 - Allow selecting versions across multiple games to queue for download
