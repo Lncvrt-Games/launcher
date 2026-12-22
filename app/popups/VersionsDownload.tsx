@@ -76,7 +76,7 @@ export default function VersionsDownloadPopup () {
                   style={{ gridTemplateColumns: 'auto minmax(0, 1fr) auto' }}
                 >
                   <button
-                    className='button btntheme3'
+                    className='button btntheme1'
                     onClick={() => {
                       setManagingGame(game.id)
                       setManagingCategory(c.id)
@@ -101,7 +101,7 @@ export default function VersionsDownloadPopup () {
                     {c.name}
                   </p>
                   <button
-                    className='button btntheme3'
+                    className='button btntheme1'
                     onClick={() => setDownloadCategory(c.id)}
                     title='Click to view versions in this category.'
                   >
@@ -117,7 +117,7 @@ export default function VersionsDownloadPopup () {
                 style={{ gridTemplateColumns: 'auto minmax(0, 1fr) auto' }}
               >
                 <button
-                  className='button btntheme3'
+                  className='button btntheme1'
                   onClick={() => {
                     setManagingVersion(v.id)
                     setViewingInfoFromDownloads(true)
@@ -139,7 +139,7 @@ export default function VersionsDownloadPopup () {
                   {v.displayName}
                 </p>
                 <button
-                  className='button btntheme3'
+                  className='button btntheme1'
                   onClick={() => {
                     setSelectedVersionList(prev =>
                       prev.includes(v.id)

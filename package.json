@@ -28,8 +28,6 @@
     "@tauri-apps/plugin-os": "2.4.0",
     "@tauri-apps/plugin-process": "2.4.0",
     "@tauri-apps/plugin-store": "2.5.1",
-    "@tauri-apps/plugin-updater": "2.14.1",
-    "@tauri-apps/plugin-window-state": "2.5.1",
     "date-fns": "4.4.0",
     "dompurify": "3.5.2",
     "isbot": "5.2.6",
@@ -37,8 +35,7 @@
     "react": "19.3.1",
     "react-dom": "19.3.1",
     "react-router": "8.5.5",
-    "semver": "7.8.6",
-    "swiper": "14.5.0"
+    "semver": "7.8.6"
   },
   "devDependencies": {
     "@react-router/dev": "8.5.5",

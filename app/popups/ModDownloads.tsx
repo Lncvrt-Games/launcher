@@ -117,14 +117,14 @@ export default function ModDownloadsPopup () {
       {typeof mods != 'number' && !showModInfo ? (
         <div className='flex flex-row justify-center items-center -mb-2 mt-0.5 gap-1.5'>
           <button
-            className={`button ${tab == 0 ? 'btntheme3' : 'btntheme2'}`}
+            className={`tab-button ${tab == 0 ? 'active' : ''}`}
             onClick={() => setTab(0)}
           >
             <FontAwesomeIcon icon={faDownload} />
             Installed
           </button>
           <button
-            className={`button ${tab == 1 ? 'btntheme3' : 'btntheme2'}`}
+            className={`tab-button ${tab == 1 ? 'active' : ''}`}
             onClick={() => setTab(1)}
           >
             <FontAwesomeIcon icon={faGlobe} />
@@ -212,7 +212,7 @@ export default function ModDownloadsPopup () {
                       )}
                       {tab == 0 && v.latestVersion != localVersion && (
                         <button
-                          className='button btntheme3'
+                          className='button btntheme1'
                           onClick={async () => {
                             const path =
                               'game/' +
@@ -268,7 +268,7 @@ export default function ModDownloadsPopup () {
                         </button>
                       )}
                       <button
-                        className='button btntheme3'
+                        className='button btntheme1'
                         onClick={() => setShowModInfo(v)}
                       >
                         {tab == 0 ? 'View' : 'Get'}
@@ -312,7 +312,7 @@ export default function ModDownloadsPopup () {
                 String(versionInfo?.game + '-' + showModInfo.id)
               ) ? (
                 <button
-                  className='button btntheme2 w-fit'
+                  className='button btn-primary w-fit'
                   disabled={downloadProgress.length != 0}
                   onClick={async () => {
                     const path =
@@ -357,7 +357,7 @@ export default function ModDownloadsPopup () {
                 </button>
               ) : (
                 <button
-                  className='button btntheme2 w-fit'
+                  className='button btn-primary w-fit'
                   onClick={async () =>
                     await downloadVersions([
                       {
@@ -380,7 +380,7 @@ export default function ModDownloadsPopup () {
                 </button>
               )}
               <button
-                className='button btntheme2 w-fit'
+                className='button btntheme1 w-fit'
                 onClick={async () => {
                   await message(
                     !showModInfo.changelog
@@ -401,7 +401,7 @@ export default function ModDownloadsPopup () {
               </button>
               {showModInfo.creators.length > 2 && (
                 <button
-                  className='button btntheme2 w-fit'
+                  className='button btntheme1 w-fit'
                   onClick={async () => {
                     if (!versionInfo) return
                     await message(showModInfo.creators.join(', '), {

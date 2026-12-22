@@ -42,7 +42,7 @@ export default function GamesDownloadPopup () {
               style={{ gridTemplateColumns: 'auto minmax(0, 1fr) auto' }}
             >
               <button
-                className='button btntheme3'
+                className='button btntheme1'
                 onClick={() => {
                   setViewingInfoFromDownloads(true)
                   setManagingGame(g.id)
@@ -64,7 +64,7 @@ export default function GamesDownloadPopup () {
                 </p>
               </div>
               <button
-                className='button btntheme3'
+                className='button btntheme1'
                 onClick={() => {
                   setDownloadCategory(null)
                   setSelectedGame(g.id)

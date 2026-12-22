@@ -57,9 +57,11 @@ const recordCompleted = async (
     const currentMods =
       (await versions?.get<Record<string, Record<string, number>>>('mods')) ??
       {}
+    const modKey = download.modGame! + '-' + download.modId!
     await versions?.set('mods', {
       ...currentMods,
-      [download.modGame! + '-' + download.modId!]: {
+      [modKey]: {
+        ...currentMods[modKey],
         [download.modVersion!]: Date.now()
       }
     })
