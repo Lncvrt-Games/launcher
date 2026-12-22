@@ -1,12 +1,18 @@
 'use client'
 
+import PageHeading from '../../../components/PageHeading'
 import { useEffect } from 'react'
 import { useGlobal } from '../../../providers/GlobalProvider'
 import { FontAwesomeIcon } from '@fortawesome/react-fontawesome'
+import EntryCard, { MetaItem } from '../../../components/EntryCard'
 import {
   faCheck,
   faShieldHalved,
-  faWarning
+  faWarning,
+  faGamepad,
+  faDownload,
+  faHexagonNodes,
+  faPlus
 } from '@fortawesome/free-solid-svg-icons'
 import { platform } from '@tauri-apps/plugin-os'
 import { useNavigate } from 'react-router'
@@ -42,10 +48,10 @@ export default function LibraryPage () {
 
   return (
     <div className='mx-4 mt-4'>
-      <div className='flex justify-between items-center mb-4'>
-        <p className='page-title'>Games</p>
+      <div className='page-header'>
+        <PageHeading icon={faHexagonNodes}>Games</PageHeading>
         <button
-          className='button btntheme1'
+          className='button btn-primary flex items-center gap-2'
           onClick={() => {
             setSelectedGame(null)
             setPopupMode(0)
@@ -54,92 +60,74 @@ export default function LibraryPage () {
           }}
           title='Click to download more games.'
         >
+          <FontAwesomeIcon icon={faPlus} />
           Download game
         </button>
       </div>
       <div
-        className={`main-container main-flex ${
-          platform() == 'windows'
-            ? 'h-[calc(100vh-116px)]'
-            : 'h-[calc(100vh-84px)]'
-        }`}
+        className='page-scroll entry-list'
       >
         {filteredGames.length == 0 ? (
           <div className='flex justify-center items-center h-full'>
-            <p className='empty-state'>No games installed</p>
+            <div className='empty-state'><FontAwesomeIcon icon={faGamepad} /><p>No games installed</p></div>
           </div>
         ) : (
-          filteredGames.map(i => (
-            <div
-              key={i.id}
-              className='main-entry'
-              title='Click to view game installs.'
-              onClick={() => {
-                setCategory(-1)
-                navigate('/main/game?id=' + i.id)
-              }}
-              onContextMenu={e => {
-                e.preventDefault()
-                setManagingGame(i.id)
-                setPopupMode(5)
-                setShowPopup(true)
-                setFadeOut(false)
-              }}
-            >
-              <div className='h-18 w-screen relative'>
-                {developerMode && (
-                  <p className='absolute bottom-0 right-0 text-sm'>{i.id}</p>
-                )}
-                <p className='text-2xl'>{i.name}</p>
-
-                <div className='flex gap-2 absolute left-0 bottom-0'>
-                  <div
-                    className='entry-info-item'
-                    title='The amount of versions installed of this game in installed/installable format.'
-                  >
-                    <p>
-                      {(() => {
-                        const gameVersions = (
-                          serverVersionList?.versions ?? []
-                        ).filter(v => v.game === i.id)
-                        const installed = gameVersions.filter(v =>
-                          Object.keys(versionsList).includes(v.id)
-                        ).length
-                        return gameVersions.length
-                          ? `${installed}/${gameVersions.length}`
-                          : 'N/A'
-                      })()}{' '}
-                      versions installed
-                    </p>
-                  </div>
-                  {i.official ? (
-                    <div
-                      className='entry-info-item'
-                      title='This game is official.'
-                    >
-                      <FontAwesomeIcon icon={faCheck} color='#19c84b' />
-                      <p>Official</p>
-                    </div>
-                  ) : (
-                    <div
-                      className='entry-info-item'
-                      title={
-                        i.verified
-                          ? 'This game is verified to be safe'
-                          : 'This game is not verified to be safe. Proceed with caution.'
+          filteredGames.map(i => {
+            const gameVersions = (serverVersionList?.versions ?? []).filter(
+              v => v.game === i.id
+            )
+            const installed = gameVersions.filter(v =>
+              Object.keys(versionsList).includes(v.id)
+            ).length
+            return (
+              <EntryCard
+                key={i.id}
+                icon={faGamepad}
+                gameIcon={i.icon}
+                title={i.name}
+                tag={developerMode ? String(i.id) : undefined}
+                hint='Click to view game installs. Right-click to manage this game.'
+                onClick={() => {
+                  setCategory(-1)
+                  navigate('/main/game?id=' + i.id)
+                }}
+                onContextMenu={e => {
+                  e.preventDefault()
+                  setManagingGame(i.id)
+                  setPopupMode(5)
+                  setShowPopup(true)
+                  setFadeOut(false)
+                }}
+                meta={
+                  <>
+                    <MetaItem
+                      icon={faDownload}
+                      text={
+                        gameVersions.length
+                          ? `${installed}/${gameVersions.length} installed`
+                          : 'No versions yet'
                       }
-                    >
-                      <FontAwesomeIcon
+                      title='Versions installed out of versions available'
+                    />
+                    {i.official ? (
+                      <MetaItem icon={faCheck} tone='good' text='Official' />
+                    ) : (
+                      <MetaItem
                         icon={i.verified ? faShieldHalved : faWarning}
-                        color={i.verified ? '#19c84b' : '#ffc800'}
+                        tone={i.verified ? 'good' : 'warn'}
+                        text={i.verified ? 'Verified' : 'Unverified'}
+                        title={
+                          i.verified
+                            ? 'This game is verified to be safe'
+                            : 'This game is not verified to be safe. Proceed with caution.'
+                        }
                       />
-                      <p>{i.verified ? 'Verified' : 'Unverified'}</p>
-                    </div>
-                  )}
-                </div>
-              </div>
-            </div>
-          ))
+                    )}
+                  </>
+                }
+              />
+            )
+          })
         )}
       </div>
     </div>

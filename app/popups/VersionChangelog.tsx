@@ -1,5 +1,7 @@
 'use client'
 
+import { faFileLines } from '@fortawesome/free-solid-svg-icons'
+import PageHeading from '../components/PageHeading'
 import { useGlobal } from '../providers/GlobalProvider'
 import { faEye, faEyeSlash } from '@fortawesome/free-solid-svg-icons'
 import { FontAwesomeIcon } from '@fortawesome/react-fontawesome'
@@ -20,15 +22,15 @@ export default function VersionChangelogPopup () {
     <>
       {developerMode && (
         <button
-          className='popup-top-button btntheme1 right-2'
+          className='popup-top-button btntheme1 right-6'
           onClick={() => setRaw(!raw)}
         >
           <FontAwesomeIcon icon={raw ? faEyeSlash : faEye} />
         </button>
       )}
-      <p className='popup-title'>
+      <PageHeading variant='popup' icon={faFileLines}>
         Viewing changelog {versionInfo?.displayName}
-      </p>
+      </PageHeading>
       <div className='popup-content h-full w-full p-2 select-text'>
         {raw ? (
           <>

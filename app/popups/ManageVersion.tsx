@@ -1,5 +1,7 @@
 'use client'
 
+import { faDownload } from '@fortawesome/free-solid-svg-icons'
+import PageHeading from '../components/PageHeading'
 import {
   faArrowUpRightFromSquare,
   faHardDrive
@@ -43,11 +45,11 @@ export default function ManageVersionPopup () {
 
   return (
     <>
-      <p className='popup-title'>Viewing {versionInfo?.displayName}</p>
+      <PageHeading variant='popup' icon={faDownload}>Viewing {versionInfo?.displayName}</PageHeading>
       <div className='popup-content h-full w-full flex justify-center items-center flex-col gap-2'>
         <div className='flex flex-row gap-2 justify-center'>
           {!viewingInfoFromDownloads && (
-            <div className='entry-info-item btntheme2'>
+            <div className='entry-info-item'>
               <p>
                 Installed{' '}
                 {new Intl.DateTimeFormat(undefined).format(
@@ -59,7 +61,7 @@ export default function ManageVersionPopup () {
           {versionInfo && (
             <>
               {versionInfo.releaseDate != 0 && (
-                <div className='entry-info-item btntheme2'>
+                <div className='entry-info-item'>
                   <p>
                     Released{' '}
                     {new Intl.DateTimeFormat(undefined).format(
@@ -84,7 +86,7 @@ export default function ManageVersionPopup () {
         </div>
         {!viewingInfoFromDownloads && (
           <div className='flex flex-row gap-2 justify-center'>
-            <div className='entry-info-item btntheme2'>
+            <div className='entry-info-item'>
               <FontAwesomeIcon icon={faHardDrive} color='lightgray' />
               <p>
                 Size on disk:{' '}

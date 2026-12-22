@@ -3,6 +3,8 @@ import {
   faGamepad,
   faHardDrive
 } from '@fortawesome/free-solid-svg-icons'
+import { faLayerGroup } from '@fortawesome/free-solid-svg-icons'
+import PageHeading from '../components/PageHeading'
 import { FontAwesomeIcon } from '@fortawesome/react-fontawesome'
 import { useGlobal } from '../providers/GlobalProvider'
 import { invoke } from '@tauri-apps/api/core'
@@ -70,14 +72,14 @@ export default function ManageCategoryPopup () {
 
   return (
     <>
-      <p className='popup-title'>Viewing {categoryName}</p>
+      <PageHeading variant='popup' icon={faLayerGroup}>Viewing {categoryName}</PageHeading>
       <div className='popup-content h-full w-full flex justify-center items-center flex-col gap-2'>
         <div className='flex flex-row gap-2 justify-center'>
-          <div className='entry-info-item btntheme2'>
+          <div className='entry-info-item'>
             <FontAwesomeIcon icon={faGamepad} color='lightgray' />
             <p>Game: {gameInfo?.name}</p>
           </div>
-          <div className='entry-info-item btntheme2'>
+          <div className='entry-info-item'>
             <FontAwesomeIcon icon={faDownload} color='lightgray' />
             <p>
               {categoryVersions.length
@@ -89,7 +91,7 @@ export default function ManageCategoryPopup () {
         </div>
         {versionsInstalled.length != 0 && (
           <div className='flex flex-row gap-2 justify-center'>
-            <div className='entry-info-item btntheme2'>
+            <div className='entry-info-item'>
               <FontAwesomeIcon icon={faHardDrive} color='lightgray' />
               <p>
                 Size on disk:{' '}

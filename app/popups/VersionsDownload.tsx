@@ -1,3 +1,6 @@
+import { faDownload } from '@fortawesome/free-solid-svg-icons'
+import { faLayerGroup } from '@fortawesome/free-solid-svg-icons'
+import PageHeading from '../components/PageHeading'
 import { useGlobal } from '../providers/GlobalProvider'
 import {
   faAdd,
@@ -54,11 +57,11 @@ export default function VersionsDownloadPopup () {
 
   return (
     <>
-      <p className='popup-title'>
+      <PageHeading variant='popup' icon={faLayerGroup} gameIcon={game?.icon}>
         {inCategoryView
           ? `Select versions to download from ${game.categoryNames[downloadCategory]}`
           : 'Select versions to download'}
-      </p>
+      </PageHeading>
       <div className='popup-content'>
         {categories.length != 0 || list.length != 0 ? (
           <>
@@ -165,7 +168,7 @@ export default function VersionsDownloadPopup () {
           </>
         ) : (
           <div className='flex flex-col gap-2 justify-center text-center w-full h-full'>
-            <p className='empty-state'>No versions available to download</p>
+            <div className='empty-state'><FontAwesomeIcon icon={faDownload} /><p>No versions available to download</p></div>
             <p>
               You may already have all versions installed for this{' '}
               {inCategoryView ? 'category' : 'game'}
@@ -175,7 +178,7 @@ export default function VersionsDownloadPopup () {
       </div>
       <div className='flex justify-center'>
         <button
-          className='button btntheme1 w-fit mt-2 -mb-4'
+          className='button btn-primary w-fit mt-2 -mb-4 flex items-center gap-2'
           onClick={async () => {
             await downloadVersions(
               selectedVersionList.map(versionId => ({
@@ -191,6 +194,7 @@ export default function VersionsDownloadPopup () {
             selectedVersionList.length == 1 ? '' : 's'
           } of ${game.name}.`}
         >
+          <FontAwesomeIcon icon={faDownload} />
           Download {selectedVersionList.length} version
           {selectedVersionList.length == 1 ? '' : 's'}
         </button>

@@ -1,7 +1,16 @@
 'use client'
 
-import Icon from '../../../assets/Icon.png'
 import ProgressBar from '../../../components/ProgressBar'
+import UpdaterShell from '../../../components/UpdaterShell'
+import { FontAwesomeIcon } from '@fortawesome/react-fontawesome'
+import {
+  faCircleCheck,
+  faCircleNotch,
+  faClock,
+  faGaugeHigh,
+  faPercent
+} from '@fortawesome/free-solid-svg-icons'
+import type { IconDefinition } from '@fortawesome/fontawesome-svg-core'
 import { formatEtaSmart } from '../../../lib/util'
 import { invoke } from '@tauri-apps/api/core'
 import { listen } from '@tauri-apps/api/event'
@@ -145,51 +154,72 @@ export default function UpdatingPage () {
       ? Math.min(Math.max((downloadedBytes / totalBytes) * 100, 0), 100)
       : 0
 
+  const fmt = (n: number) =>
+    prettyBytes(n, { minimumFractionDigits: 1, maximumFractionDigits: 1 })
+
+  const title = done
+    ? 'Restarting'
+    : finishing
+      ? 'Finishing up'
+      : 'Updating'
+
   return (
-    <div className='w-screen h-screen flex flex-col items-center'>
-      <img
-        src={Icon}
-        width={128}
-        height={128}
-        alt=''
-        draggable={false}
-        className='mt-2'
-      />
-      <div className='flex flex-col items-center justify-center w-screen h-full'>
-        <p className='text-center text-xl mb-2'>Updating...</p>
-        {started &&
-          (finishing ? (
-            <p className='text-center text-lg'>
-              Done! {done ? 'Restarting now!' : 'Finishing up...'}
-            </p>
-          ) : (
-            <div className='flex flex-col gap-1 w-full text-center items-center'>
-              <div>
-                <p>
-                  Downloaded{' '}
-                  {prettyBytes(downloadedBytes, {
-                    minimumFractionDigits: 1,
-                    maximumFractionDigits: 1
-                  })}{' '}
-                  of{' '}
-                  {prettyBytes(totalBytes, {
-                    minimumFractionDigits: 1,
-                    maximumFractionDigits: 1
-                  })}{' '}
-                </p>
-                <p>
-                  (ETA: {formatEtaSmart(etaSeconds)} &bull; Speed:{' '}
-                  {prettyBytes(speedBytes, {
-                    minimumFractionDigits: 1,
-                    maximumFractionDigits: 1
-                  })}
-                  /s)
-                </p>
-              </div>
-              <ProgressBar progress={progressPercent} className='w-[80vw]' />
-            </div>
-          ))}
-      </div>
+    <UpdaterShell
+      title={title}
+      subtitle={
+        finishing
+          ? done
+            ? 'The launcher will reopen in a moment'
+            : 'Almost done'
+          : started
+            ? `${fmt(downloadedBytes)} of ${fmt(totalBytes)}`
+            : 'Preparing the download'
+      }
+    >
+      {!started && (
+        <div className='updater-spinner'>
+          <FontAwesomeIcon icon={faCircleNotch} spin className='text-(--accent)' />
+        </div>
+      )}
+      {started && !finishing && (
+        <>
+          <ProgressBar progress={progressPercent} />
+          <div className='stat-row'>
+            <Stat icon={faPercent} label='Progress' value={`${progressPercent.toFixed(0)}%`} />
+            <Stat icon={faGaugeHigh} label='Speed' value={`${fmt(speedBytes)}/s`} />
+            <Stat icon={faClock} label='ETA' value={formatEtaSmart(etaSeconds)} />
+          </div>
+        </>
+      )}
+      {started && finishing && (
+        <div className='updater-spinner'>
+          <FontAwesomeIcon
+            icon={done ? faCircleCheck : faCircleNotch}
+            spin={!done}
+            className='text-(--accent)'
+          />
+        </div>
+      )}
+    </UpdaterShell>
+  )
+}
+
+function Stat ({
+  icon,
+  label,
+  value
+}: {
+  icon: IconDefinition
+  label: string
+  value: string
+}) {
+  return (
+    <div className='stat-chip'>
+      <span className='stat-chip-label'>
+        <FontAwesomeIcon icon={icon} />
+        {label}
+      </span>
+      <span className='stat-chip-value'>{value}</span>
     </div>
   )
 }

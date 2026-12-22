@@ -1,21 +1,16 @@
 'use client'
 
-import Icon from '../../../assets/Icon.png'
+import UpdaterShell from '../../../components/UpdaterShell'
+import { FontAwesomeIcon } from '@fortawesome/react-fontawesome'
+import { faCircleNotch } from '@fortawesome/free-solid-svg-icons'
 
-export default function LoadingPage () {
+export default function LaunchingPage () {
   return (
-    <div className='w-screen h-screen flex flex-col items-center'>
-      <img
-        src={Icon}
-        width={128}
-        height={128}
-        alt=''
-        draggable={false}
-        className='mt-2'
-      />
-      <div className='flex items-center justify-center w-screen h-full'>
-        <p className='text-center text-xl'>Launching...</p>
+    <UpdaterShell title='Launching' subtitle='Starting the launcher'>
+      <div className='updater-spinner'>
+        <FontAwesomeIcon icon={faCircleNotch} spin className='text-(--accent)' />
+        <span>Almost there</span>
       </div>
-    </div>
+    </UpdaterShell>
   )
 }
