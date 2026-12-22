@@ -82,7 +82,7 @@ export default function GamePage () {
           {game.id == 1 && (
             <>
               <button
-                className='button btntheme1'
+                className='button btntheme1 flex items-center gap-2'
                 onClick={async () => {
                   const window = await WebviewWindow.getByLabel(
                     'berrydashchatroom'
@@ -106,7 +106,7 @@ export default function GamePage () {
                 Chatroom
               </button>
               <button
-                className='button btntheme1'
+                className='button btntheme1 flex items-center gap-2'
                 onClick={async () => {
                   const window = await WebviewWindow.getByLabel(
                     'berrydashleaderboards'
@@ -133,7 +133,7 @@ export default function GamePage () {
           )}
           {game.id == 9 && category == -1 && (
             <button
-              className='button btntheme1'
+              className='button btntheme1 flex items-center gap-2'
               onClick={async () => {
                 const window = await WebviewWindow.getByLabel('xpsdashboard')
                 if (window) {
@@ -156,7 +156,7 @@ export default function GamePage () {
           )}
           {game.id == 11 && category == -1 && (
             <button
-              className='button btntheme1'
+              className='button btntheme1 flex items-center gap-2'
               onClick={async () => {
                 const window = await WebviewWindow.getByLabel('georayschatroom')
                 if (window) {
@@ -180,7 +180,7 @@ export default function GamePage () {
           )}
           {category != -1 && (
             <button
-              className='button btntheme1'
+              className='button btntheme1 flex items-center gap-2'
               onClick={() => {
                 setCategory(-1)
               }}
