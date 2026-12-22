@@ -3,15 +3,16 @@ type ProgressBarProps = {
   className?: string
 }
 
-export default function ProgressBar ({ progress, className }: ProgressBarProps) {
+export default function ProgressBar ({ progress, className = '' }: ProgressBarProps) {
   return (
     <div
-      className={`bg-(--col1) border border-(--col5) rounded-full h-4 overflow-hidden ${className}`}
+      role='progressbar'
+      aria-valuemin={0}
+      aria-valuemax={100}
+      aria-valuenow={Math.round(progress)}
+      className={`progress-track ${className}`}
     >
-      <div
-        className='bg-(--col8) border-r border-r-(--col5) h-full'
-        style={{ width: `${progress}%` }}
-      />
+      <div className='progress-fill' style={{ width: `${progress}%` }} />
     </div>
   )
 }

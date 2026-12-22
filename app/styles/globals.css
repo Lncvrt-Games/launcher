@@ -14,16 +14,18 @@ body {
 }
 
 .dark-theme {
-  --col0: rgb(8, 8, 8);
-  --col1: rgb(16, 16, 16);
-  --col2: rgb(32, 32, 32);
-  --col3: rgb(48, 48, 48);
-  --col4: rgb(64, 64, 64);
-  --col5: rgb(80, 80, 80);
-  --col6: rgb(96, 96, 96);
-  --col7: rgb(112, 112, 112);
-  --col8: rgb(128, 128, 128);
-  --col9: rgb(144, 144, 144);
+  --col0: rgb(10, 11, 14);
+  --col1: rgb(17, 19, 24);
+  --col2: rgb(26, 29, 36);
+  --col3: rgb(36, 40, 49);
+  --col4: rgb(50, 55, 67);
+  --col5: rgb(64, 70, 84);
+  --col6: rgb(84, 91, 108);
+  --col7: rgb(106, 114, 132);
+  --col8: rgb(132, 140, 158);
+  --col9: rgb(160, 167, 182);
+  --accent: rgb(255, 176, 32);
+  --accent-ink: rgb(20, 14, 2);
 }
 
 .red-theme {
@@ -63,6 +65,25 @@ body {
   --col7: rgb(124, 112, 136);
   --col8: rgb(140, 128, 152);
   --col9: rgb(156, 144, 168);
+}
+
+.red-theme {
+  --accent: rgb(255, 107, 91);
+  --accent-ink: rgb(40, 6, 4);
+}
+
+.blue-theme {
+  --accent: rgb(94, 169, 255);
+  --accent-ink: rgb(4, 12, 34);
+}
+
+.purple-theme {
+  --accent: rgb(180, 140, 255);
+  --accent-ink: rgb(22, 8, 40);
+}
+
+.btn-primary {
+  @apply bg-(--accent) border-(--accent) text-(--accent-ink) font-medium hover:brightness-110 hover:border-(--accent);
 }
 
 .button,
@@ -129,15 +150,32 @@ body {
 }
 
 .main-container {
-  @apply bg-(--col1) border border-(--col3) rounded-lg overflow-y-auto w-full;
+  @apply bg-(--col1) border border-(--col3) rounded-xl overflow-y-auto w-full;
 }
 
 .main-container.main-flex {
   @apply flex flex-col gap-2 p-2;
 }
 
-.main-container .main-entry {
-  @apply flex justify-between items-center p-2 rounded-lg text-gray-200 text-lg transition-colors bg-(--col2) hover:bg-(--col3) border border-(--col4) hover:border-(--col5) cursor-pointer;
+.entry-list {
+  @apply flex flex-col gap-1 pb-4 pr-2;
+}
+
+.entry-row {
+  @apply relative flex justify-between items-center gap-3 min-w-0 px-3 py-2.5 rounded-lg border border-transparent text-gray-200 text-lg transition-colors cursor-pointer;
+}
+
+.entry-row:hover {
+  @apply bg-(--col2) border-(--col3);
+}
+
+.entry-row::before {
+  content: '';
+  @apply absolute left-0 top-3 bottom-3 w-0.75 rounded-full bg-(--accent) opacity-0 transition-opacity;
+}
+
+.entry-row:hover::before {
+  @apply opacity-100;
 }
 
 .popup-overlay {
@@ -149,7 +187,7 @@ body {
 }
 
 .popup-box {
-  @apply relative w-150 h-120 rounded-lg bg-(--col1) border border-(--col3) flex flex-col p-6;
+  @apply relative w-150 h-120 rounded-2xl bg-(--col1) border border-(--col3) shadow-2xl flex flex-col p-6;
 }
 
 .popup-content {
@@ -160,8 +198,33 @@ body {
   @apply relative h-fit bg-(--col3) m-2 p-2 rounded-lg border border-(--col5);
 }
 
+.page-header {
+  @apply flex justify-between items-center gap-4 min-h-12 mb-4 min-w-0;
+}
+
+.page-scroll {
+  height: calc(100vh - var(--page-top, 84px));
+  @apply overflow-y-auto pr-2 pb-4;
+}
+
+.page-heading {
+  @apply flex items-center gap-3 min-w-0 h-12;
+}
+
+.page-header > .page-heading {
+  @apply flex-1;
+}
+
+.page-header > :not(.page-heading) {
+  @apply shrink-0;
+}
+
+.page-heading-icon {
+  @apply flex justify-center items-center w-10 h-10 shrink-0 rounded-lg border border-(--col4) bg-(--col2) text-(--accent) text-lg;
+}
+
 .page-title {
-  @apply text-3xl;
+  @apply text-3xl truncate min-w-0 font-medium;
 }
 
 .popup-title {
@@ -169,7 +232,11 @@ body {
 }
 
 .empty-state {
-  @apply text-2xl text-center text-gray-300;
+  @apply flex flex-col items-center gap-3 text-2xl text-center text-gray-300;
+}
+
+.empty-state > svg {
+  @apply text-5xl text-(--col6);
 }
 
 .btn-danger {
@@ -177,7 +244,7 @@ body {
 }
 
 .popup-top-button {
-  @apply flex justify-center items-center absolute text-2xl text-gray-200 hover:text-white cursor-pointer h-12 w-12 p-3 rounded-lg top-2 transition-colors border;
+  @apply flex justify-center items-center absolute text-xl text-gray-200 hover:text-white cursor-pointer h-10 w-10 rounded-lg top-6 transition-colors border;
 }
 
 *:focus {
@@ -185,9 +252,367 @@ body {
 }
 
 .entry-info-item {
-  @apply flex flex-row items-center gap-1 border text-gray-300 py-1 px-2 rounded-md w-fit text-[16px] transition-colors cursor-pointer;
+  @apply flex flex-row items-center gap-2 border border-(--col3) bg-(--col2) text-gray-300 py-1 px-2.5 rounded-md w-fit text-[15px] transition-colors;
 }
 
 code {
   @apply bg-(--col4) border border-(--col6) rounded-lg px-1 py-0.5 text-sm;
 }
+
+.popup-heading {
+  @apply flex justify-center items-center gap-3 min-w-0 h-10 px-14 mb-0;
+}
+
+.popup-heading .page-heading-icon {
+  @apply w-8 h-8 text-sm rounded-md;
+}
+
+.popup-heading .popup-title {
+  @apply text-xl truncate min-w-0;
+}
+
+body {
+  background-image: radial-gradient(
+    color-mix(in oklab, var(--col4) 55%, transparent) 1px,
+    transparent 1px
+  );
+  background-size: 22px 22px;
+}
+
+.updater-root {
+  @apply w-screen h-screen flex items-center justify-center p-4;
+  font-family: 'Lexend Variable', sans-serif;
+  background-image: radial-gradient(
+    circle at 50% 0%,
+    color-mix(in oklab, var(--accent) 16%, transparent),
+    transparent 65%
+  );
+}
+
+.updater-card {
+  @apply w-full max-w-sm flex flex-col gap-4 p-5 rounded-2xl bg-(--col1) border border-(--col3) shadow-2xl;
+}
+
+.updater-brand {
+  @apply flex items-center gap-3 min-w-0;
+}
+
+.updater-title {
+  @apply text-lg font-medium truncate;
+}
+
+.updater-subtitle {
+  @apply text-sm text-gray-300;
+}
+
+.updater-actions {
+  @apply flex gap-2 justify-end flex-wrap;
+}
+
+.updater-actions .button {
+  @apply flex items-center gap-2;
+}
+
+.stat-row {
+  @apply grid grid-cols-3 gap-2;
+}
+
+.stat-chip {
+  @apply flex flex-col gap-0.5 min-w-0 rounded-lg bg-(--col2) border border-(--col3) px-2.5 py-2;
+}
+
+.stat-chip-label {
+  @apply flex items-center gap-1.5 text-xs text-gray-300;
+}
+
+.stat-chip-value {
+  @apply text-sm truncate tabular-nums;
+}
+
+.progress-track {
+  @apply w-full h-2.5 rounded-full bg-(--col0) border border-(--col3) overflow-hidden;
+}
+
+.progress-fill {
+  @apply h-full rounded-full bg-(--accent) transition-[width] duration-300 ease-out;
+}
+
+.updater-spinner {
+  @apply flex items-center justify-center gap-3 text-gray-300 py-2;
+}
+
+.entry-card {
+  @apply flex items-center gap-4 w-full min-w-0 p-3 rounded-xl bg-(--col2) border border-(--col3) cursor-pointer transition-colors hover:bg-(--col3) hover:border-(--col4) focus-visible:border-(--accent);
+}
+
+.entry-card-icon {
+  @apply flex justify-center items-center w-11 h-11 shrink-0 rounded-lg bg-(--col1) border border-(--col4) text-gray-200 text-lg transition-colors;
+}
+
+.entry-card,
+.recent-card {
+  position: relative;
+  isolation: isolate;
+}
+
+.entry-card::before,
+.recent-card::before {
+  content: '';
+  position: absolute;
+  inset: 0;
+  border-radius: inherit;
+  pointer-events: none;
+  z-index: 0;
+  opacity: 0;
+  transition: opacity 200ms ease;
+  background: radial-gradient(
+    circle 220px at var(--mx, 50%) var(--my, 50%),
+    color-mix(in oklab, var(--accent) 16%, transparent),
+    transparent 70%
+  );
+}
+
+.entry-card:hover::before,
+.recent-card:hover::before {
+  opacity: 1;
+}
+
+.entry-card > *,
+.recent-card > * {
+  position: relative;
+  z-index: 1;
+}
+
+.home-body .entry-card,
+.home-body .recent-card {
+  background-color: var(--col1);
+}
+
+.home-body .entry-card:hover,
+.home-body .recent-card:hover {
+  background-color: var(--col2);
+}
+
+.recent-strip {
+  margin: 0 -1rem;
+  padding: 0 1rem;
+}
+
+.entry-card:hover .entry-card-icon {
+  @apply text-(--accent) border-(--accent);
+}
+
+.entry-card-body {
+  @apply flex flex-col gap-1 flex-1 min-w-0;
+}
+
+.entry-card-title {
+  @apply text-base font-medium truncate;
+}
+
+.entry-card-tag {
+  @apply text-xs text-gray-300 bg-(--col1) border border-(--col4) rounded px-1.5 py-px shrink-0;
+}
+
+.entry-card-meta {
+  @apply flex flex-wrap items-center gap-x-4 gap-y-1 text-sm text-gray-300;
+}
+
+.meta-item {
+  @apply flex items-center gap-1.5 whitespace-nowrap;
+}
+
+.meta-good {
+  @apply text-green-400;
+}
+
+.meta-warn {
+  @apply text-yellow-300;
+}
+
+.entry-card-actions {
+  @apply flex items-center gap-2 shrink-0;
+}
+
+.entry-card-chevron {
+  @apply text-gray-400 shrink-0 transition-colors group-hover:text-white;
+}
+
+.entry-list {
+  @apply gap-2;
+}
+
+.download-summary {
+  @apply flex items-center justify-between gap-3 mb-2 min-w-0;
+}
+
+.download-list {
+  @apply flex-1 min-h-0 overflow-y-auto flex flex-col gap-2 pr-2 pb-2;
+}
+
+.download-card {
+  @apply flex flex-col gap-3 p-3 rounded-xl bg-(--col2) border border-(--col3);
+}
+
+.settings-grid {
+  @apply flex flex-col gap-4 pb-4;
+}
+
+.settings-section {
+  @apply flex flex-col rounded-xl bg-(--col2) border border-(--col3);
+}
+
+.settings-section.danger {
+  @apply border-red-900;
+}
+
+.settings-section-head {
+  @apply flex items-center gap-3 px-4 py-3 bg-(--col1) border-b border-(--col3) rounded-t-xl;
+}
+
+.settings-section.danger .settings-section-head {
+  @apply border-red-900;
+}
+
+.settings-section-title {
+  @apply text-base font-medium;
+}
+
+.settings-section-desc {
+  @apply text-sm text-gray-300;
+}
+
+.settings-row {
+  @apply flex items-center justify-between gap-4 px-4 py-3 border-b border-(--col3) last:border-b-0;
+}
+
+.settings-row-icon {
+  @apply flex justify-center items-center w-8 h-8 shrink-0 rounded-md bg-(--col1) border border-(--col4) text-gray-200;
+}
+
+.settings-row-label {
+  @apply text-[15px] font-medium truncate;
+}
+
+.settings-row-desc {
+  @apply text-sm text-gray-300 truncate;
+}
+
+.switch {
+  @apply relative w-11 h-6 shrink-0 rounded-full bg-(--col4) border border-(--col5) cursor-pointer transition-colors disabled:opacity-40 disabled:cursor-not-allowed;
+}
+
+.switch-thumb {
+  @apply absolute top-0.5 left-0.5 w-4.5 h-4.5 rounded-full bg-gray-200 transition-transform duration-200;
+}
+
+.switch.on {
+  @apply bg-(--accent) border-(--accent);
+}
+
+.switch.on .switch-thumb {
+  @apply translate-x-5 bg-(--accent-ink);
+}
+
+.account-card {
+  @apply w-full max-w-md flex flex-col gap-3 p-5 rounded-xl bg-(--col2) border border-(--col3);
+}
+
+.account-field {
+  @apply relative flex items-center;
+}
+
+.account-field > svg {
+  @apply absolute left-3 text-gray-400 pointer-events-none;
+}
+
+.account-field input {
+  @apply w-full pl-9;
+}
+
+.account-hero {
+  @apply flex items-center gap-4 p-4 rounded-xl bg-(--col2) border border-(--col3);
+}
+
+.account-hero-avatar {
+  @apply flex justify-center items-center w-14 h-14 shrink-0 rounded-xl bg-(--col1) border border-(--accent) text-(--accent) text-2xl;
+}
+
+.home-stack {
+  @apply flex flex-col gap-6;
+}
+
+.home-stack > * {
+  @apply shrink-0;
+}
+
+.home-hero {
+  @apply relative overflow-hidden flex flex-wrap items-center justify-between gap-4 p-6 rounded-2xl border border-(--col3) bg-(--col2);
+  background-image: radial-gradient(
+    circle at 100% 0%,
+    color-mix(in oklab, var(--accent) 22%, transparent),
+    transparent 60%
+  );
+}
+
+.home-body {
+  @apply flex flex-col gap-3 p-4;
+}
+
+.home-stats {
+  @apply grid grid-cols-1 sm:grid-cols-3;
+}
+
+.home-stats > .stat-tile + .stat-tile {
+  @apply border-t sm:border-t-0 sm:border-l border-(--col3);
+}
+
+.stat-tile {
+  @apply flex items-center gap-4 p-4 min-w-0;
+}
+
+
+.recent-strip {
+  @apply flex gap-3 overflow-x-auto pb-2 snap-x snap-mandatory;
+  scrollbar-width: thin;
+  scrollbar-color: var(--col4) transparent;
+}
+
+.recent-card {
+  @apply flex flex-col flex-none w-72 snap-start overflow-hidden rounded-xl bg-(--col2) border border-(--col3) transition-colors hover:bg-(--col3) hover:border-(--col4);
+}
+
+.recent-card-art {
+  @apply flex justify-center items-center h-20 text-3xl text-(--accent) opacity-70;
+  background-image: radial-gradient(
+    circle at 30% 20%,
+    color-mix(in oklab, var(--accent) 28%, transparent),
+    transparent 70%
+  );
+}
+
+.recent-card:hover .recent-card-art {
+  @apply opacity-100;
+}
+
+.recent-card-body {
+  @apply flex flex-col gap-1 min-w-0 p-4 pb-0;
+}
+
+.recent-card-title {
+  @apply truncate text-lg font-medium;
+}
+
+.recent-card-actions {
+  @apply flex flex-wrap gap-2 p-4;
+}
+
+.quick-grid {
+  @apply grid grid-cols-1 sm:grid-cols-3 gap-3;
+}
+
+.game-grid {
+  @apply grid grid-cols-[repeat(auto-fill,minmax(220px,1fr))] gap-3;
+}
+
+

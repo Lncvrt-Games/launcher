@@ -1,9 +1,21 @@
 'use client'
 
+import PageHeading from '../../../components/PageHeading'
 import { useEffect } from 'react'
 import { useGlobal } from '../../../providers/GlobalProvider'
 import { platform } from '@tauri-apps/plugin-os'
-import { faWarning } from '@fortawesome/free-solid-svg-icons'
+import {
+  faWarning,
+  faLayerGroup,
+  faDownload,
+  faPlay,
+  faCalendarCheck,
+  faTriangleExclamation,
+  faPuzzlePiece,
+  faComments,
+  faTrophy
+} from '@fortawesome/free-solid-svg-icons'
+import EntryCard, { MetaItem } from '../../../components/EntryCard'
 import { FontAwesomeIcon } from '@fortawesome/react-fontawesome'
 import { ask } from '@tauri-apps/plugin-dialog'
 import { BaseDirectory, exists } from '@tauri-apps/plugin-fs'
@@ -64,8 +76,8 @@ export default function GamePage () {
 
   return (
     <div className='mx-4 mt-4'>
-      <div className='flex justify-between items-center mb-4'>
-        <p className='page-title truncate min-w-0 flex-1'>{game.name} Installs</p>
+      <div className='page-header'>
+        <PageHeading icon={faLayerGroup}>{game.name} Installs</PageHeading>
         <div className='flex gap-2'>
           {game.id == 1 && (
             <>
@@ -90,6 +102,7 @@ export default function GamePage () {
                 }}
                 title='View the chatroom for this game.'
               >
+                <FontAwesomeIcon icon={faComments} />
                 Chatroom
               </button>
               <button
@@ -113,6 +126,7 @@ export default function GamePage () {
                 }}
                 title='View the leaderboards for this game.'
               >
+                <FontAwesomeIcon icon={faTrophy} />
                 Leaderboards
               </button>
             </>
@@ -160,6 +174,7 @@ export default function GamePage () {
               }}
               title='View the chatroom for this game.'
             >
+              <FontAwesomeIcon icon={faComments} />
               Chatroom
             </button>
           )}
@@ -175,7 +190,7 @@ export default function GamePage () {
             </button>
           )}
           <button
-            className='button btntheme1'
+            className='button btn-primary flex items-center gap-2'
             onClick={() => {
               setSelectedGame(id)
               setDownloadCategory(category == -1 ? null : category)
@@ -185,16 +200,13 @@ export default function GamePage () {
             }}
             title='Click to download more versions of this game.'
           >
+            <FontAwesomeIcon icon={faDownload} />
             Download versions
           </button>
         </div>
       </div>
       <div
-        className={`main-container main-flex ${
-          platform() == 'windows'
-            ? 'h-[calc(100vh-116px)]'
-            : 'h-[calc(100vh-84px)]'
-        }`}
+        className='page-scroll entry-list'
       >
         {category == -1 &&
           Object.entries(game.categoryNames)
@@ -213,11 +225,20 @@ export default function GamePage () {
             })
             .sort(([a], [b]) => Number(b) - Number(a))
             .map(([key, value]) => {
+              const count = Object.keys(versionsList).filter(v => {
+                const info = serverVersionList?.versions.find(vf => vf.id == v)
+                if (!info) return false
+                if (platform() == 'linux' && info.wine && !linuxUseWine)
+                  return false
+                return info.game === id && info.category == Number(key)
+              }).length
               return (
-                <div
+                <EntryCard
                   key={key}
-                  className='main-entry'
-                  title='Click to view category. Right-click to view category info.'
+                  icon={faLayerGroup}
+                  title={value}
+                  tag={developerMode ? key : undefined}
+                  hint='Click to view category. Right-click to view category info.'
                   onClick={() => setCategory(Number(key))}
                   onContextMenu={e => {
                     e.preventDefault()
@@ -227,42 +248,13 @@ export default function GamePage () {
                     setShowPopup(true)
                     setFadeOut(false)
                   }}
-                >
-                  <div className='h-18 w-screen relative'>
-                    {developerMode && (
-                      <p className='absolute bottom-0 right-0 text-sm'>{key}</p>
-                    )}
-                    <p className='text-2xl'>{value}</p>
-
-                    <div
-                      className='entry-info-item flex absolute left-0 bottom-0'
-                      title='The amount of versions installed of this game in installed/installable format.'
-                      onClick={e => e.stopPropagation()}
-                    >
-                      <p>
-                        {(() => {
-                          const count =
-                            Object.keys(versionsList).filter(v => {
-                              const info = serverVersionList?.versions.find(
-                                vf => vf.id == v
-                              )
-                              if (!info) return false
-                              if (
-                                platform() == 'linux' &&
-                                info.wine &&
-                                !linuxUseWine
-                              )
-                                return false
-                              return (
-                                info.game === id && info.category == Number(key)
-                              )
-                            }).length ?? 0
-                          return `${count} install${count === 1 ? '' : 's'}`
-                        })()}
-                      </p>
-                    </div>
-                  </div>
-                </div>
+                  meta={
+                    <MetaItem
+                      icon={faDownload}
+                      text={`${count} install${count === 1 ? '' : 's'}`}
+                    />
+                  }
+                />
               )
             })}
         {filteredVersions.length === 0 &&
@@ -277,7 +269,7 @@ export default function GamePage () {
               return info.game === id
             }).length === 0) && (
             <div className='flex justify-center items-center h-full'>
-              <p className='empty-state'>No versions installed</p>
+              <div className='empty-state'><FontAwesomeIcon icon={faLayerGroup} /><p>No versions installed</p></div>
             </div>
           )}
         {filteredVersions
@@ -293,11 +285,14 @@ export default function GamePage () {
             )
             if (!versionInfo) return
 
+            const outdated = needsRevisionUpdate(versionInfo.lastRevision, v)
             return (
-              <div
+              <EntryCard
                 key={v}
-                className='main-entry'
-                title='Click to launch game. Right-click to manage this version install.'
+                icon={faPlay}
+                title={versionInfo.displayName}
+                tag={developerMode ? versionInfo.id : undefined}
+                hint='Click to launch game. Right-click to manage this version install.'
                 onClick={async () => await launchGame(versionInfo)}
                 onContextMenu={e => {
                   e.preventDefault()
@@ -306,93 +301,82 @@ export default function GamePage () {
                   setShowPopup(true)
                   setFadeOut(false)
                 }}
-              >
-                <div className='h-18 w-screen relative'>
-                  {developerMode && (
-                    <p className='absolute bottom-0 right-0 text-sm'>
-                      {versionInfo.id}
-                    </p>
-                  )}
-                  <p className='text-2xl'>{versionInfo.displayName}</p>
-
-                  <div className='flex gap-2 absolute left-0 bottom-0'>
-                    <div
-                      className='entry-info-item'
+                meta={
+                  <>
+                    <MetaItem
+                      icon={faCalendarCheck}
+                      text={`Installed ${new Intl.DateTimeFormat(undefined).format(versionsList[v])}`}
                       title='The date the game was installed.'
-                    >
-                      <p>
-                        Installed{' '}
-                        {new Intl.DateTimeFormat(undefined).format(
-                          versionsList[v]
-                        )}
-                      </p>
-                    </div>
-                    {platform() == 'linux' &&
-                      versionInfo.wine &&
-                      !needsRevisionUpdate(versionInfo.lastRevision, v) && (
-                        <div
-                          className='entry-info-item'
-                          title='This version is using wine. It cannot be guarenteed to work fully and might not work at all.'
-                        >
-                          <FontAwesomeIcon icon={faWarning} color='#ffc800' />
-                          <p>Uses wine</p>
-                        </div>
-                      )}
-                    {needsRevisionUpdate(versionInfo.lastRevision, v) && (
-                      <div className='entry-info-item'>
-                        <FontAwesomeIcon icon={faWarning} color='#ffc800' />
-                        <p>Needs revision update!</p>
-                      </div>
+                    />
+                    {platform() == 'linux' && versionInfo.wine && !outdated && (
+                      <MetaItem
+                        icon={faWarning}
+                        tone='warn'
+                        text='Uses wine'
+                        title='This version is using wine. It cannot be guarenteed to work fully and might not work at all.'
+                      />
                     )}
-                  </div>
-                  {versionInfo.modSupportDownload && (
-                    <button
-                      className='absolute right-0 bottom-0 button'
-                      title='Click to manage mods for this game!'
-                      onClick={async e => {
-                        e.stopPropagation()
+                    {outdated && (
+                      <MetaItem
+                        icon={faTriangleExclamation}
+                        tone='warn'
+                        text='Needs revision update'
+                      />
+                    )}
+                  </>
+                }
+                actions={
+                  <>
+                    {versionInfo.modSupportDownload && (
+                      <button
+                        className='button btntheme1 flex items-center gap-2'
+                        title='Click to manage mods for this game!'
+                        onClick={async e => {
+                          e.stopPropagation()
 
-                        if (
-                          !(await exists(
-                            customDataLocation
-                              ? customDataLocation + '/'
-                              : '' + 'game/' + v + '/BepInEx',
-                            {
-                              baseDir: customDataLocation
-                                ? undefined
-                                : BaseDirectory.AppLocalData
-                            }
-                          ))
-                        ) {
                           if (
-                            (await ask(
-                              "You don't have BepInEx (the mod loader for Unity Games), would you like to install it now? It is about 1MB in size. If you choose yes, it will download the recommended BepInEx version for " +
-                                versionInfo.displayName +
-                                '.',
-                              { title: 'BepInEx not found!', kind: 'error' }
-                            )) &&
-                            !downloadProgress.find(d => d.version == v)
-                          ) {
-                            await downloadVersions([
+                            !(await exists(
+                              customDataLocation
+                                ? customDataLocation + '/'
+                                : '' + 'game/' + v + '/BepInEx',
                               {
-                                id: v,
-                                type: 1
+                                baseDir: customDataLocation
+                                  ? undefined
+                                  : BaseDirectory.AppLocalData
                               }
-                            ])
+                            ))
+                          ) {
+                            if (
+                              (await ask(
+                                "You don't have BepInEx (the mod loader for Unity Games), would you like to install it now? It is about 1MB in size. If you choose yes, it will download the recommended BepInEx version for " +
+                                  versionInfo.displayName +
+                                  '.',
+                                { title: 'BepInEx not found!', kind: 'error' }
+                              )) &&
+                              !downloadProgress.find(d => d.version == v)
+                            ) {
+                              await downloadVersions([
+                                {
+                                  id: v,
+                                  type: 1
+                                }
+                              ])
+                            }
+                            return
                           }
-                          return
-                        }
-                        setManagingVersion(v)
-                        setPopupMode(3)
-                        setShowPopup(true)
-                        setFadeOut(false)
-                      }}
-                    >
-                      Mod Manager
-                    </button>
-                  )}
-                </div>
-              </div>
+                          setManagingVersion(v)
+                          setPopupMode(3)
+                          setShowPopup(true)
+                          setFadeOut(false)
+                        }}
+                      >
+                        <FontAwesomeIcon icon={faPuzzlePiece} />
+                        Mod Manager
+                      </button>
+                    )}
+                  </>
+                }
+              />
             )
           })}
       </div>

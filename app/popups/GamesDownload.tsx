@@ -1,4 +1,6 @@
 import { useGlobal } from '../providers/GlobalProvider'
+import { faGamepad, faDownload } from '@fortawesome/free-solid-svg-icons'
+import PageHeading from '../components/PageHeading'
 import {
   faArrowUpRightFromSquare,
   faInfo
@@ -23,7 +25,7 @@ export default function GamesDownloadPopup () {
 
   return (
     <>
-      <p className='popup-title'>Select a game to download</p>
+      <PageHeading variant='popup' icon={faGamepad}>Select a game to download</PageHeading>
       <div className='popup-content'>
         {serverVersionList?.games
           .filter(g => {
@@ -70,7 +72,7 @@ export default function GamesDownloadPopup () {
       </div>
       <div className='flex justify-center'>
         <button
-          className='button btntheme1 w-fit mt-2 -mb-4'
+          className='button btn-primary w-fit mt-2 -mb-4 flex items-center gap-2'
           onClick={async () => {
             await downloadVersions(
               selectedVersionList.map(versionId => ({
@@ -85,6 +87,7 @@ export default function GamesDownloadPopup () {
             selectedVersionList.length == 1 ? '' : 's'
           }.`}
         >
+          <FontAwesomeIcon icon={faDownload} />
           Download {selectedVersionList.length} version
           {selectedVersionList.length == 1 ? '' : 's'}
         </button>

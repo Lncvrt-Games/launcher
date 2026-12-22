@@ -1,252 +1,230 @@
 import { useGlobal } from '../providers/GlobalProvider'
-import prettyBytes from 'pretty-bytes'
+import PageHeading from '../components/PageHeading'
 import ProgressBar from '../components/ProgressBar'
+import { MetaItem } from '../components/EntryCard'
 import { formatEtaSmart } from '../lib/util'
+import prettyBytes from 'pretty-bytes'
 import { FontAwesomeIcon } from '@fortawesome/react-fontawesome'
 import {
-  faCancel,
+  faClock,
+  faDownload,
+  faFileZipper,
+  faHourglassHalf,
   faPause,
   faPlay,
-  faTrash
+  faPlug,
+  faPuzzlePiece,
+  faRotateRight,
+  faShieldHalved,
+  faTrash,
+  faTriangleExclamation,
+  faXmark,
+  faCircleCheck
 } from '@fortawesome/free-solid-svg-icons'
-import { invoke } from '@tauri-apps/api/core'
-import { notifyUser } from '../lib/notifications'
-import { getCurrentWindow, UserAttentionType } from '@tauri-apps/api/window'
+import type { IconDefinition } from '@fortawesome/fontawesome-svg-core'
+import type { DownloadProgress } from '../types/DownloadProgress'
+
+const fmtBytes = (n: number) =>
+  prettyBytes(n, { minimumFractionDigits: 1, maximumFractionDigits: 1 })
+
+function statusOf (
+  v: DownloadProgress,
+  queuePosition: number
+): { label: string; icon: IconDefinition; tone: 'neutral' | 'good' | 'warn' } {
+  if (v.canceled) return { label: 'Cancelling', icon: faXmark, tone: 'neutral' }
+  if (v.failed)
+    return { label: 'Failed', icon: faTriangleExclamation, tone: 'warn' }
+  if (v.hash_checking)
+    return { label: 'Verifying', icon: faShieldHalved, tone: 'neutral' }
+  if (v.unzipping)
+    return { label: 'Unzipping', icon: faFileZipper, tone: 'neutral' }
+  if (v.downloading)
+    return { label: 'Downloading', icon: faDownload, tone: 'good' }
+  if (v.paused) return { label: 'Paused', icon: faPause, tone: 'neutral' }
+  if (v.queued)
+    return {
+      label: queuePosition <= 0 ? 'Up next' : `Queued #${queuePosition + 1}`,
+      icon: faClock,
+      tone: 'neutral'
+    }
+  return { label: 'Waiting', icon: faHourglassHalf, tone: 'neutral' }
+}
 
 export default function DownloadsPopup () {
   const {
     downloadProgress,
-    setDownloadProgress,
     downloadQueue,
-    setDownloadQueue,
-    versionsList,
-    modsList,
-    versions,
-    serverVersionList
+    serverVersionList,
+    pauseDownload,
+    resumeDownload,
+    cancelDownload,
+    cancelAllDownloads,
+    clearFailedDownloads
   } = useGlobal()
+
+  const failedCount = downloadProgress.filter(d => d.failed).length
+  const activeCount = downloadProgress.filter(d => d.downloading).length
+  const queuedCount = downloadProgress.filter(
+    d => d.queued && !d.failed && !d.downloading
+  ).length
+  const pausedCount = downloadProgress.filter(d => d.paused).length
 
   return (
     <>
-      <p className='popup-title'>Downloads</p>
-      <div className='popup-content'>
-        {downloadProgress.map((v, i) => {
-          const queuePosition = downloadQueue.indexOf(v.version)
-          return (
-            <div
-              key={i}
-              className='popup-entry flex flex-col justify-between relative'
-            >
-              <div className='absolute right-2 top-2 flex flex-row gap-2'>
-                {(v.downloading || v.paused) && (
-                  <>
-                    <div
-                      className='cursor-pointer bg-(--col5) hover:bg-(--col7) border border-(--col7) hover:border-(--col9) transition-colors w-8 h-8 flex items-center justify-center rounded-full'
-                      onClick={async () => {
-                        if (v.downloading) {
-                          await invoke('cancel_download', { name: v.version })
-                        } else {
-                          setDownloadProgress(prev => {
-                            const i = prev.findIndex(
-                              d => d.version === v.version
-                            )
-                            if (i === -1) return prev
-                            const copy = [...prev]
-                            copy[i] = {
-                              ...copy[i],
-                              paused: false,
-                              downloading: true
-                            }
-                            return copy
-                          })
-                          const res = await invoke<string>('download', {
-                            url: v.url,
-                            name: v.version,
-                            hash: v.hash,
-                            downloadType: v.type,
-                            modId: String(v.modId ?? '')
-                          })
+      <PageHeading variant='popup' icon={faDownload}>
+        Downloads
+      </PageHeading>
 
-                          if (res === '1') {
-                            setDownloadProgress(prev =>
-                              prev.filter(d => d.version !== v.version)
-                            )
-                            if (v.type != 1) {
-                              if (v.type == 2) {
-                                await versions?.set('mods', {
-                                  ...modsList,
-                                  [v.modGame! + '-' + v.modId!]: {
-                                    [v.modVersion!]: Date.now()
-                                  }
-                                })
-                              } else {
-                                await versions?.set('list', {
-                                  ...versionsList,
-                                  [v.version]: Date.now()
-                                })
-                              }
-                            }
-                          } else if (res == '0') {
-                            setDownloadProgress(prev => {
-                              const i = prev.findIndex(
-                                d => d.version === v.version
-                              )
-                              if (i === -1) return prev
-                              if (prev[i].canceled) {
-                                return prev.filter((_, idx) => idx !== i)
-                              }
-                              const copy = [...prev]
-                              copy[i] = {
-                                ...copy[i],
-                                downloading: false,
-                                paused: true,
-                                failed: false
-                              }
-                              return copy
-                            })
-                          } else if (res == '-1') {
-                            setDownloadProgress(prev =>
-                              prev.map(d =>
-                                d.version === v.version
-                                  ? {
-                                      ...d,
-                                      queued: false,
-                                      failed: true,
-                                      progress: 0
-                                    }
-                                  : d
-                              )
-                            )
-                            await notifyUser(
-                              'Download Failed',
-                              `The download for version ${
-                                serverVersionList?.versions.find(
-                                  vf => vf.id == v.version
-                                )?.displayName
-                              } has failed.`
-                            )
-                            await getCurrentWindow().requestUserAttention(
-                              UserAttentionType.Critical
-                            )
-                          }
-                        }
-                      }}
-                    >
-                      <FontAwesomeIcon
-                        icon={v.downloading ? faPause : faPlay}
-                        className='w-6 h-6'
-                      />
-                    </div>
-                    <div
-                      className='cursor-pointer bg-(--col5) hover:bg-(--col7) border border-(--col7) hover:border-(--col9) transition-colors w-8 h-8 flex items-center justify-center rounded-full'
-                      onClick={async () => {
-                        if (!v.paused) {
-                          await invoke('cancel_download', { name: v.version })
-                          setDownloadProgress(prev => {
-                            const i = prev.findIndex(
-                              d => d.version === v.version
-                            )
-                            if (i === -1) return prev
-                            const copy = [...prev]
-                            copy[i] = {
-                              ...copy[i],
-                              canceled: true
-                            }
-                            return copy
-                          })
-                        } else {
-                          setDownloadProgress(prev => {
-                            const i = prev.findIndex(
-                              d => d.version === v.version
-                            )
-                            if (i === -1) return prev
-                            return prev.filter((_, idx) => idx !== i)
-                          })
-                        }
-                      }}
-                    >
-                      <FontAwesomeIcon icon={faCancel} className='w-6 h-6' />
-                    </div>
-                  </>
-                )}
-                {(v.failed || v.queued) && (
-                  <div
-                    className='cursor-pointer bg-(--col5) hover:bg-(--col7) border border-(--col7) hover:border-(--col9) transition-colors w-8 h-8 flex items-center justify-center rounded-full'
-                    onClick={() => {
-                      setDownloadQueue(prev =>
-                        prev.filter(id => id !== v.version)
-                      )
-                      setDownloadProgress(prev =>
-                        prev.filter(d => d.version !== v.version)
-                      )
-                    }}
-                  >
-                    <FontAwesomeIcon icon={faTrash} className='w-6 h-6' />
-                  </div>
-                )}
+      <div className='download-summary'>
+        <div className='flex flex-wrap items-center gap-x-4 gap-y-1 text-sm text-gray-300'>
+          <MetaItem icon={faDownload} tone='good' text={`${activeCount} active`} />
+          <MetaItem icon={faClock} text={`${queuedCount} queued`} />
+          <MetaItem icon={faPause} text={`${pausedCount} paused`} />
+          {failedCount > 0 && (
+            <MetaItem
+              icon={faTriangleExclamation}
+              tone='warn'
+              text={`${failedCount} failed`}
+            />
+          )}
+        </div>
+        <div className='flex items-center gap-2 shrink-0'>
+          {failedCount > 0 && (
+            <button className='button btntheme1' onClick={clearFailedDownloads}>
+              <FontAwesomeIcon icon={faTrash} />
+              Clear failed
+            </button>
+          )}
+          <button
+            className='button btn-danger flex items-center gap-2'
+            disabled={downloadProgress.length === 0}
+            onClick={() => cancelAllDownloads()}
+          >
+            <FontAwesomeIcon icon={faXmark} />
+            Cancel all
+          </button>
+        </div>
+      </div>
+
+      <div className='download-list'>
+        {downloadProgress.length === 0 && (
+          <div className='empty-state'>
+            <FontAwesomeIcon icon={faCircleCheck} />
+            <p>No downloads right now</p>
+          </div>
+        )}
+        {downloadProgress.map(v => {
+          const info = serverVersionList?.versions.find(vf => vf.id == v.version)
+          const queuePosition = downloadQueue.indexOf(v.version)
+          const status = statusOf(v, queuePosition)
+          const name = info?.displayName ?? v.version
+          const kind =
+            v.type == 1 ? 'Mod loader' : v.type == 2 ? 'Mod' : 'Game version'
+          const kindIcon = v.type == 1 ? faPlug : v.type == 2 ? faPuzzlePiece : faDownload
+          const isRunning = v.downloading || v.hash_checking || v.unzipping
+
+          const progress = v.unzipping
+            ? v.unzipTotal > 0
+              ? (v.unzipped / v.unzipTotal) * 100
+              : 0
+            : v.hash_checking
+              ? 100
+              : v.progress
+
+          return (
+            <div key={v.version} className='download-card'>
+              <div className='flex items-center gap-3 min-w-0'>
+                <span className='entry-card-icon'>
+                  <FontAwesomeIcon icon={kindIcon} />
+                </span>
+                <div className='flex flex-col min-w-0 flex-1'>
+                  <p className='entry-card-title'>{name}</p>
+                  <p className='text-sm text-gray-300 truncate'>{kind}</p>
+                </div>
+                <MetaItem icon={status.icon} tone={status.tone} text={status.label} />
               </div>
-              <p className='text-2xl text-center'>
-                {v.type == 1
-                  ? 'Mod loader for '
-                  : v.type == 2
-                  ? 'Mod for '
-                  : null}{' '}
-                {
-                  serverVersionList?.versions.find(vf => vf.id == v.version)
-                    ?.displayName
-                }
-              </p>
-              <div className='mt-6.25 flex items-center justify-between'>
-                {v.failed || v.queued ? (
-                  <div className='flex items-center justify-between w-full'>
-                    <span
-                      className={`${
-                        v.failed ? 'text-red-500' : 'text-yellow-300'
-                      } inline-block text-center flex-1`}
+
+              <ProgressBar progress={progress} />
+
+              <div className='flex items-center justify-between gap-3'>
+                <p className='text-sm text-gray-300 truncate min-w-0'>
+                  {v.unzipping
+                    ? `${v.unzipped} / ${v.unzipTotal} files`
+                    : v.failed
+                      ? 'The download did not finish. Retry to continue from where it stopped.'
+                      : v.queued && !v.downloading
+                        ? 'Waiting for the downloads before it'
+                        : `${fmtBytes(v.progressBytes)} of ${fmtBytes(v.size)}${
+                            v.downloading
+                              ? ` · ${fmtBytes(v.speed)}/s · ${formatEtaSmart(v.etaSecs)} left`
+                              : ''
+                          }`}
+                </p>
+                <div className='flex items-center gap-2 shrink-0'>
+                  {v.downloading && !v.canceled && (
+                    <>
+                      <button
+                        className='button btntheme1 flex items-center gap-2'
+                        onClick={() => pauseDownload(v.version)}
+                      >
+                        <FontAwesomeIcon icon={faPause} />
+                        Pause
+                      </button>
+                      <button
+                        className='button btn-danger flex items-center gap-2'
+                        onClick={() => cancelDownload(v.version)}
+                      >
+                        <FontAwesomeIcon icon={faXmark} />
+                        Cancel
+                      </button>
+                    </>
+                  )}
+                  {v.paused && (
+                    <>
+                      <button
+                        className='button btn-primary flex items-center gap-2'
+                        onClick={() => resumeDownload(v.version)}
+                      >
+                        <FontAwesomeIcon icon={faPlay} />
+                        Resume
+                      </button>
+                      <button
+                        className='button btn-danger flex items-center gap-2'
+                        onClick={() => cancelDownload(v.version)}
+                      >
+                        <FontAwesomeIcon icon={faXmark} />
+                        Cancel
+                      </button>
+                    </>
+                  )}
+                  {v.failed && (
+                    <>
+                      <button
+                        className='button btn-primary flex items-center gap-2'
+                        onClick={() => resumeDownload(v.version)}
+                      >
+                        <FontAwesomeIcon icon={faRotateRight} />
+                        Retry
+                      </button>
+                      <button
+                        className='button btntheme1 flex items-center gap-2'
+                        onClick={() => cancelDownload(v.version)}
+                      >
+                        <FontAwesomeIcon icon={faTrash} />
+                        Remove
+                      </button>
+                    </>
+                  )}
+                  {v.queued && !v.failed && !v.downloading && !v.canceled && (
+                    <button
+                      className='button btn-danger flex items-center gap-2'
+                      onClick={() => cancelDownload(v.version)}
                     >
-                      {v.failed
-                        ? 'Download failed'
-                        : queuePosition === 0
-                        ? 'Starting soon...'
-                        : `Queued (Position ${queuePosition + 1})`}
-                    </span>
-                  </div>
-                ) : v.hash_checking ? (
-                  <span className='text-blue-300 inline-block w-full text-center'>
-                    Verifying file integrity...
-                  </span>
-                ) : v.unzipping ? (
-                  <div className='flex flex-col gap-1 w-full'>
-                    <span className='text-center'>
-                      Unzipped {v.unzipped} / {v.unzipTotal} files
-                    </span>
-                    <ProgressBar
-                      progress={(v.unzipped / v.unzipTotal) * 100}
-                      className='w-full'
-                    />
-                  </div>
-                ) : (
-                  <div className='flex flex-col gap-1 w-full'>
-                    <span className='text-center'>
-                      Downloaded{' '}
-                      {prettyBytes(v.progressBytes, {
-                        minimumFractionDigits: 1,
-                        maximumFractionDigits: 1
-                      })}{' '}
-                      of{' '}
-                      {prettyBytes(v.size, {
-                        minimumFractionDigits: 1,
-                        maximumFractionDigits: 1
-                      })}{' '}
-                      (ETA: {formatEtaSmart(v.etaSecs)} &bull; Speed:{' '}
-                      {prettyBytes(v.speed, {
-                        minimumFractionDigits: 1,
-                        maximumFractionDigits: 1
-                      })}
-                      /s)
-                    </span>
-                    <ProgressBar progress={v.progress} className='w-full' />
-                  </div>
-                )}
+                      <FontAwesomeIcon icon={faXmark} />
+                      Remove
+                    </button>
+                  )}
+                </div>
               </div>
             </div>
           )

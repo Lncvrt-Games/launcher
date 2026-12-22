@@ -26,6 +26,7 @@ import DownloadsPopup from '../../popups/Downloads'
 import ManageVersionPopup from '../../popups/ManageVersion'
 import ModDownloadsPopup from '../../popups/ModDownloads'
 import VersionChangelogPopup from '../../popups/VersionChangelog'
+import { useSpotlight } from '../../hooks/useSpotlight'
 import ManageCategoryPopup from '../../popups/ManageCategory'
 import ManageGamePopup from '../../popups/ManageGame'
 
@@ -47,6 +48,7 @@ export default function RootLayout () {
   const stores = useStoreState(settings, versions, account)
   const downloads = useDownloads(serverVersionList, versions)
   const popup = usePopup()
+  useSpotlight()
   const { pathname } = useLocation()
 
   const {
@@ -242,7 +244,10 @@ export default function RootLayout () {
           {platformName == 'windows' && (
             <div className='relative z-2 ml-59.75 w-[calc(100vw-239px)] border-b border-b-(--col3) h-8.25 bg-(--col1)' />
           )}
-          <div className='relative z-0'>
+          <div
+            className='relative z-0'
+            style={{ '--page-top': platformName == 'windows' ? '116px' : '84px' } as React.CSSProperties}
+          >
             <main className='ml-60'>
               <Outlet />
             </main>
@@ -256,7 +261,7 @@ export default function RootLayout () {
             >
               <div className='popup-box'>
                 <button
-                  className='popup-top-button left-2 btntheme1'
+                  className='popup-top-button left-6 btntheme1'
                   onClick={() => closePopup()}
                 >
                   <FontAwesomeIcon icon={popupIcon} />

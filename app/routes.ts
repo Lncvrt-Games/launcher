@@ -4,6 +4,10 @@ export default [
     layout('routes/main/layout.tsx', [
         route('main', "routes/main/page.tsx"),
         route('main/account', "routes/main/account/page.tsx"),
+        route('main/account/login', "routes/main/account/login/page.tsx"),
+        route('main/account/username', "routes/main/account/username/page.tsx"),
+        route('main/account/password', "routes/main/account/password/page.tsx"),
+        route('main/account/refresh-login', "routes/main/account/refresh-login/page.tsx"),
         route('main/game', "routes/main/game/page.tsx"),
         route('main/library', "routes/main/library/page.tsx"),
         route('main/settings', "routes/main/settings/page.tsx"),

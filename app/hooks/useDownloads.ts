@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useState } from 'react'
+import { useCallback, useEffect, useRef, useState } from 'react'
 import type { Dispatch, SetStateAction } from 'react'
 import { invoke } from '@tauri-apps/api/core'
 import { listen } from '@tauri-apps/api/event'
@@ -27,6 +27,11 @@ export type DownloadsState = {
   downloadVersions: (list: DownloadRequest[]) => Promise<void>
   selectedVersionList: string[]
   setSelectedVersionList: Dispatch<SetStateAction<string[]>>
+  pauseDownload: (version: string) => Promise<void>
+  resumeDownload: (version: string) => void
+  cancelDownload: (version: string) => Promise<void>
+  cancelAllDownloads: () => Promise<void>
+  clearFailedDownloads: () => void
 }
 
 const patchDownload = (
@@ -75,6 +80,7 @@ export const useDownloads = (
   const [downloadQueue, setDownloadQueue] = useState<string[]>([])
   const [selectedVersionList, setSelectedVersionList] = useState<string[]>([])
   const [isProcessingQueue, setIsProcessingQueue] = useState(false)
+  const skipRef = useRef(new Set<string>())
 
   const downloadVersions = useCallback(
     async (list: DownloadRequest[]): Promise<void> => {
@@ -168,6 +174,12 @@ export const useDownloads = (
         prev.map(d => (d.version === versionId ? { ...d, queued: false } : d))
       )
 
+      if (skipRef.current.delete(versionId)) {
+        setDownloadProgress(prev => prev.filter(d => d.version !== versionId))
+        finish()
+        return
+      }
+
       const data = await fetchSignedJson<DownloadResponse>(
         API_BASE +
           '/launcher/download' +
@@ -197,6 +209,12 @@ export const useDownloads = (
             : d
         )
       )
+
+      if (skipRef.current.delete(versionId)) {
+        setDownloadProgress(prev => prev.filter(d => d.version !== versionId))
+        finish()
+        return
+      }
 
       let res: string
       try {
@@ -306,6 +324,71 @@ export const useDownloads = (
     }
   }, [])
 
+  const pauseDownload = async (version: string) => {
+    const item = downloadProgress.find(d => d.version === version)
+    if (!item?.downloading) return
+    await invoke('cancel_download', { name: version })
+  }
+
+  const resumeDownload = (version: string) => {
+    skipRef.current.delete(version)
+    setDownloadProgress(prev =>
+      prev.map(d =>
+        d.version === version
+          ? {
+              ...d,
+              queued: true,
+              downloading: false,
+              paused: false,
+              failed: false,
+              canceled: false
+            }
+          : d
+      )
+    )
+    setDownloadQueue(prev => (prev.includes(version) ? prev : [...prev, version]))
+  }
+
+  const cancelDownload = async (version: string) => {
+    const item = downloadProgress.find(d => d.version === version)
+    if (!item) return
+    if (item.downloading) {
+      patchDownload(setDownloadProgress, version, { canceled: true })
+      await invoke('cancel_download', { name: version })
+      return
+    }
+    if (version === downloadQueue[0]) {
+      skipRef.current.add(version)
+      patchDownload(setDownloadProgress, version, { canceled: true })
+      return
+    }
+    setDownloadQueue(prev => prev.filter(id => id !== version))
+    setDownloadProgress(prev => prev.filter(d => d.version !== version))
+  }
+
+  const cancelAllDownloads = async () => {
+    const head = downloadQueue[0]
+    const activeIds = downloadProgress
+      .filter(d => d.downloading || d.version === head)
+      .map(d => d.version)
+    setDownloadQueue(prev => prev.filter(id => activeIds.includes(id)))
+    setDownloadProgress(prev =>
+      prev
+        .filter(d => activeIds.includes(d.version))
+        .map(d => ({ ...d, canceled: true }))
+    )
+    for (const id of activeIds) {
+      if (downloadProgress.find(d => d.version === id)?.downloading) {
+        await invoke('cancel_download', { name: id })
+      } else {
+        skipRef.current.add(id)
+      }
+    }
+  }
+
+  const clearFailedDownloads = () =>
+    setDownloadProgress(prev => prev.filter(d => !d.failed))
+
   return {
     downloadProgress,
     setDownloadProgress,
@@ -313,6 +396,11 @@ export const useDownloads = (
     setDownloadQueue,
     downloadVersions,
     selectedVersionList,
-    setSelectedVersionList
+    setSelectedVersionList,
+    pauseDownload,
+    resumeDownload,
+    cancelDownload,
+    cancelAllDownloads,
+    clearFailedDownloads
   }
 }

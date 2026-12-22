@@ -1,5 +1,7 @@
 'use client'
 
+import { faPuzzlePiece } from '@fortawesome/free-solid-svg-icons'
+import PageHeading from '../components/PageHeading'
 import { useGlobal } from '../providers/GlobalProvider'
 import { verifySignature } from '../lib/util'
 import type { Mod } from '../types/Mod'
@@ -73,7 +75,7 @@ export default function ModDownloadsPopup () {
     <>
       {typeof mods != 'number' && showModInfo == null && (
         <button
-          className='popup-top-button btntheme1 right-2'
+          className='popup-top-button btntheme1 right-6'
           onClick={async () => {
             setMods(0)
             const response = await fetch(
@@ -102,7 +104,7 @@ export default function ModDownloadsPopup () {
           <FontAwesomeIcon icon={faRefresh} />
         </button>
       )}
-      <p className='popup-title'>
+      <PageHeading variant='popup' icon={faPuzzlePiece}>
         {!showModInfo
           ? versionInfo?.displayName + ' Mod Manager'
           : showModInfo.name +
@@ -111,7 +113,7 @@ export default function ModDownloadsPopup () {
             (showModInfo.creators.length > 1
               ? ' + ' + (showModInfo.creators.length - 1) + ' more'
               : '')}
-      </p>
+      </PageHeading>
       {typeof mods != 'number' && !showModInfo ? (
         <div className='flex flex-row justify-center items-center -mb-2 mt-0.5 gap-1.5'>
           <button

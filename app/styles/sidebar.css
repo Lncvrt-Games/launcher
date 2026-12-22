@@ -4,34 +4,69 @@
   @apply fixed top-0 left-0 w-60 h-screen bg-(--col1) flex flex-col border-e border-(--col2) z-1;
 }
 
-.sidebar-downloads {
-  @apply text-gray-300 fixed bottom-2 left-2 bg-(--col2) rounded-lg border border-(--col3) px-4 py-3 text-xl cursor-pointer transition-colors opacity-75;
+.brand-name {
+  @apply text-base font-semibold leading-tight;
 }
 
-.sidebar-downloads:hover {
-  @apply text-white opacity-100;
-  @apply bg-(--col3) border-(--col4);
+.brand-version {
+  @apply text-xs text-gray-400 mt-0.5;
+}
+
+.nav-badge {
+  @apply ml-auto shrink-0 min-w-5 h-5 px-1.5 rounded-full bg-(--accent) text-(--accent-ink) text-xs font-semibold flex items-center justify-center;
 }
 
 .nav-links {
-  @apply flex flex-col px-4 space-y-1 pt-3;
+  @apply flex flex-col px-3 gap-0.5 pt-3 pb-3 min-h-0 flex-1;
+}
+
+.nav-indicator {
+  @apply absolute left-3 right-3 top-0 rounded-md bg-(--col3) pointer-events-none;
+  transition:
+    transform 380ms cubic-bezier(0.2, 0.8, 0.2, 1),
+    height 380ms cubic-bezier(0.2, 0.8, 0.2, 1),
+    opacity 200ms ease;
+}
+
+.nav-indicator::before {
+  content: '';
+  @apply absolute left-0 top-1.5 bottom-1.5 w-[3px] rounded-full bg-(--accent);
 }
 
 .link {
-  @apply text-gray-300 p-2 rounded-md no-underline cursor-pointer transition-colors border border-transparent;
+  @apply relative z-10 flex items-center gap-3 min-w-0 w-full text-gray-300 px-3 py-2 rounded-md no-underline cursor-pointer transition-colors border-0 bg-transparent text-left text-[15px];
 }
 
-.link.active {
-  @apply bg-(--col2) border-(--col3);
+.link > svg {
+  @apply w-4 shrink-0 text-center;
 }
 
-.link.active,
 .link:hover {
   @apply text-white;
 }
 
-.link.active:hover {
-  @apply bg-(--col3) border-(--col4);
+.link.active {
+  @apply text-white;
+}
+
+.link.active > svg {
+  @apply text-(--accent);
+}
+
+.link-label {
+  @apply flex-1 min-w-0 truncate;
+}
+
+.sub-link {
+  @apply py-1.5 text-[14px] pl-7;
+}
+
+.sub-link-nested {
+  @apply pl-10;
+}
+
+.expand-toggle {
+  @apply ml-auto w-6 h-6 flex items-center justify-center shrink-0 rounded hover:bg-(--col4);
 }
 
 .sidebar ::-webkit-scrollbar {

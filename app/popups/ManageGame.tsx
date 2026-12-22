@@ -1,5 +1,7 @@
 'use client'
 
+import { faGamepad } from '@fortawesome/free-solid-svg-icons'
+import PageHeading from '../components/PageHeading'
 import {
   faCheck,
   faCode,
@@ -63,16 +65,16 @@ export default function ManageGamePopup () {
 
   return (
     <>
-      <p className='popup-title'>Viewing {gameInfo?.name}</p>
+      <PageHeading variant='popup' icon={faGamepad}>Viewing {gameInfo?.name}</PageHeading>
       <div className='popup-content h-full w-full flex justify-center items-center flex-col gap-2'>
         <div className='flex flex-row gap-2 justify-center'>
           {gameInfo?.official ? (
-            <div className='entry-info-item btntheme2'>
+            <div className='entry-info-item'>
               <FontAwesomeIcon icon={faCheck} color='#19c84b' />
               <p>Official</p>
             </div>
           ) : (
-            <div className='entry-info-item btntheme2'>
+            <div className='entry-info-item'>
               <FontAwesomeIcon
                 icon={gameInfo?.verified ? faShieldHalved : faWarning}
                 color={gameInfo?.verified ? '#19c84b' : '#ffc800'}
@@ -81,14 +83,14 @@ export default function ManageGamePopup () {
             </div>
           )}
           {gameInfo?.developer != null && (
-            <div className='entry-info-item btntheme2'>
+            <div className='entry-info-item'>
               <FontAwesomeIcon icon={faCode} color='lightgray' />
               <p>Developer: {gameInfo?.developer}</p>
             </div>
           )}
         </div>
         <div className='flex flex-row gap-2 justify-center'>
-          <div className='entry-info-item btntheme2'>
+          <div className='entry-info-item'>
             <FontAwesomeIcon icon={faDownload} color='lightgray' />
             <p>
               {(() => {
@@ -109,7 +111,7 @@ export default function ManageGamePopup () {
           </div>
           {versionsInstalled?.length != 0 && (
             <>
-              <div className='entry-info-item btntheme2'>
+              <div className='entry-info-item'>
                 <FontAwesomeIcon icon={faHardDrive} color='lightgray' />
                 <p>
                   Size on disk:{' '}

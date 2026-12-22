@@ -1,484 +1,112 @@
 'use client'
 
-import { verifySignature } from '../../../lib/util'
+import { Link, Navigate } from 'react-router'
+import { FontAwesomeIcon } from '@fortawesome/react-fontawesome'
+import {
+  faArrowsRotate,
+  faKey,
+  faPenToSquare,
+  faRightFromBracket,
+  faShieldHalved,
+  faUser,
+  faUserShield
+} from '@fortawesome/free-solid-svg-icons'
+import { SettingsSection, SettingRow } from '../../../components/SettingsUI'
+import { AccountFrame } from '../../../components/AccountUI'
 import { useGlobal } from '../../../providers/GlobalProvider'
-import { API_BASE, fetchSignedJson } from '../../../lib/api'
-import type { ServerVersionsResponse } from '../../../types/ServerVersionsResponse'
-import { message } from '@tauri-apps/plugin-dialog'
-import { fetch } from '@tauri-apps/plugin-http'
-import { openUrl } from '@tauri-apps/plugin-opener'
-import { useState } from 'react'
-import type { Dispatch, SetStateAction } from 'react'
+import { refreshManifest } from '../../../lib/account'
 
-function AccountLoggedOut () {
-  const { account, setServerVersionList } = useGlobal()
-  const [username, setUsername] = useState<string>('')
-  const [password, setPassword] = useState<string>('')
+export default function AccountOverviewPage () {
+  const {
+    account,
+    accountSession,
+    accountId,
+    accountName,
+    accountAdmin,
+    setServerVersionList
+  } = useGlobal()
+
+  if (!accountSession || !accountId || !accountName)
+    return <Navigate to='/main/account/login' replace />
 
   return (
-    <>
-      <p className='page-title ml-4 mt-4'>Account Login</p>
-      <div className='ml-4 mt-4 bg-(--col1) border border-(--col3) rounded-lg p-4 w-fit h-fit'>
-        <form
-          className='flex flex-col gap-2'
-          onSubmit={async e => {
-            e.preventDefault()
-
-            const response = await fetch(
-              'https://games.lncvrt.xyz/api/account/login',
-              {
-                method: 'POST',
-                headers: {
-                  'Content-Type': 'application/json'
-                },
-                body: JSON.stringify({
-                  username,
-                  password
-                })
-              }
-            )
-            const signature = response.headers.get('x-signature') ?? ''
-            const data = await response.json()
-            if (
-              response.status != 200 ||
-              !(await verifySignature(JSON.stringify(data), signature))
-            ) {
-              await message(
-                "Failed to login, there was an issue validating the data wasn't tampered with.",
-                { title: 'Request tampered', kind: 'error' }
-              )
-              return
-            }
-            if (data.success) {
-              const manifest = await fetchSignedJson<ServerVersionsResponse>(
-                API_BASE + '/launcher/versions',
-                { Authorization: data.data.session }
-              )
-              if (manifest) setServerVersionList(manifest)
-
-              await account?.set('session', data.data.session)
-              await account?.set('name', data.data.username)
-              await account?.set('id', data.data.id)
-              await account?.set('admin', data.data.admin)
-            } else {
-              await message(data.message || 'n/a', {
-                title: 'Failed to login',
-                kind: 'error'
-              })
-            }
-          }}
-        >
-          <input
-            id='username'
-            name='username'
-            placeholder='Username'
-            type='username'
-            value={username}
-            onChange={e => setUsername(e.target.value)}
-            required
-            className='input-field btntheme1'
-          />
-          <input
-            id='password'
-            name='password'
-            placeholder='Password'
-            type='password'
-            value={password}
-            onChange={e => setPassword(e.target.value)}
-            required
-            className='input-field btntheme1'
-          />
-          <button type='submit' className='button btntheme1'>
-            Login
-          </button>
-          <div className='flex justify-center flex-col gap-2 mt-6 text-center'>
-            <button
-              type='button'
-              onClick={async () =>
-                await openUrl(
-                  'https://games.lncvrt.xyz/account/forgot-username'
-                )
-              }
-              className='button btntheme1'
-            >
-              Forgot username?
-            </button>
-            <button
-              type='button'
-              onClick={async () =>
-                await openUrl(
-                  'https://games.lncvrt.xyz/account/forgot-password'
-                )
-              }
-              className='button btntheme1'
-            >
-              Forgot password?
-            </button>
-            <button
-              type='button'
-              onClick={async () =>
-                await openUrl('https://games.lncvrt.xyz/account/register')
-              }
-              className='button btntheme1'
-            >
-              Don&apos;t have an account?
-            </button>
+    <AccountFrame icon={accountAdmin ? faUserShield : faUser} title='Account'>
+      <div className='flex flex-col gap-4 pb-4'>
+        <div className='account-hero'>
+          <span className='account-hero-avatar'>
+            <FontAwesomeIcon icon={accountAdmin ? faUserShield : faUser} />
+          </span>
+          <div className='min-w-0'>
+            <p className='text-lg font-medium truncate'>{accountName}</p>
+            <p className='text-sm text-gray-300'>
+              {accountAdmin ? 'Signed in as an admin' : 'Signed in'}
+            </p>
           </div>
-        </form>
-      </div>
-    </>
-  )
-}
+        </div>
 
-function AccountChangeUsername ({
-  setChangingUsername
-}: {
-  setChangingUsername: Dispatch<SetStateAction<boolean>>
-}) {
-  const { account, accountSession } = useGlobal()
-
-  const [newUsername, setNewUsername] = useState<string>('')
-
-  return (
-    <>
-      <p className='page-title ml-4 mt-4'>Change Account Username</p>
-      <div className='ml-4 mt-4 bg-(--col1) border border-(--col3) rounded-lg p-4 w-fit h-fit'>
-        <form
-          className='flex flex-col gap-2'
-          onSubmit={async e => {
-            e.preventDefault()
-
-            const response = await fetch(
-              'https://games.lncvrt.xyz/api/account/change-username',
-              {
-                method: 'POST',
-                headers: {
-                  'Content-Type': 'application/json',
-                  authorization: accountSession ?? ''
-                },
-                body: JSON.stringify({
-                  newUsername
-                })
+        <div className='settings-grid'>
+          <SettingsSection
+            icon={faUser}
+            title='Profile'
+            description='How you sign in to your account.'
+          >
+            <SettingRow
+              icon={faPenToSquare}
+              label='Change username'
+              description='Pick a new name for your account.'
+              control={
+                <Link to='/main/account/username' className='button btntheme1'>
+                  Change
+                </Link>
               }
-            )
-            const signature = response.headers.get('x-signature') ?? ''
-            const data = await response.json()
-            if (
-              response.status != 200 ||
-              !(await verifySignature(JSON.stringify(data), signature))
-            ) {
-              await message(
-                "Failed to change username, there was an issue validating the data wasn't tampered with.",
-                { title: 'Request tampered', kind: 'error' }
-              )
-              return
-            }
-            if (data.success) {
-              await account?.set('session', data.data)
-              await account?.set('name', newUsername)
-              setChangingUsername(false)
-            } else {
-              await message(data.message || 'n/a', {
-                title: 'Failed to change username',
-                kind: 'error'
-              })
-            }
-          }}
-        >
-          <input
-            id='new-username'
-            name='new-username'
-            placeholder='New username'
-            type='username'
-            value={newUsername}
-            onChange={e => setNewUsername(e.target.value)}
-            required
-            className='input-field btntheme1'
-          />
-          <button type='submit' className='button btntheme1'>
-            Change Username
-          </button>
-          <button
-            type='button'
-            className='button btntheme1'
-            onClick={() => setChangingUsername(false)}
-          >
-            Back
-          </button>
-        </form>
-      </div>
-    </>
-  )
-}
-
-function AccountChangePassword ({
-  setChangingPassword
-}: {
-  setChangingPassword: Dispatch<SetStateAction<boolean>>
-}) {
-  const { account, accountSession, setServerVersionList } = useGlobal()
-
-  const [newPassword, setNewPassword] = useState<string>('')
-  const [retypeNewPassword, setRetypeNewPassword] = useState<string>('')
-
-  return (
-    <>
-      <p className='page-title ml-4 mt-4'>Change Account Password</p>
-      <div className='ml-4 mt-4 bg-(--col1) border border-(--col3) rounded-lg p-4 w-fit h-fit'>
-        <form
-          className='flex flex-col gap-2'
-          onSubmit={async e => {
-            e.preventDefault()
-
-            if (newPassword !== retypeNewPassword) {
-              await message('Passwords must match', {
-                title: "Passwords don't match!",
-                kind: 'error'
-              })
-              return
-            }
-
-            const response = await fetch(
-              'https://games.lncvrt.xyz/api/account/change-password',
-              {
-                method: 'POST',
-                headers: {
-                  'Content-Type': 'application/json',
-                  authorization: accountSession ?? ''
-                },
-                body: JSON.stringify({
-                  newPassword
-                })
+            />
+            <SettingRow
+              icon={faKey}
+              label='Change password'
+              description='Update the password you sign in with.'
+              control={
+                <Link to='/main/account/password' className='button btntheme1'>
+                  Change
+                </Link>
               }
-            )
-            const signature = response.headers.get('x-signature') ?? ''
-            const data = await response.json()
-            if (
-              response.status != 200 ||
-              !(await verifySignature(JSON.stringify(data), signature))
-            ) {
-              await message(
-                "Failed to change password, there was an issue validating the data wasn't tampered with.",
-                { title: 'Request tampered', kind: 'error' }
-              )
-              return
-            }
-            if (data.success) {
-              const manifest = await fetchSignedJson<ServerVersionsResponse>(
-                API_BASE + '/launcher/versions',
-                { Authorization: data.data }
-              )
-              if (manifest) setServerVersionList(manifest)
+            />
+          </SettingsSection>
 
-              await account?.set('session', data.data)
-              setChangingPassword(false)
-            } else {
-              await message(data.message || 'n/a', {
-                title: 'Failed to change password',
-                kind: 'error'
-              })
-            }
-          }}
-        >
-          <input
-            id='new-password'
-            name='new-password'
-            placeholder='New password'
-            type='password'
-            autoComplete='new-password'
-            value={newPassword}
-            onChange={e => setNewPassword(e.target.value)}
-            required
-            className='input-field btntheme1'
-          />
-          <input
-            id='retype-new-password'
-            name='retype-new-password'
-            placeholder='Re-type password'
-            type='password'
-            autoComplete='new-password'
-            value={retypeNewPassword}
-            onChange={e => setRetypeNewPassword(e.target.value)}
-            required
-            className='input-field btntheme1'
-          />
-          <button type='submit' className='button btntheme1'>
-            Change Password
-          </button>
-          <button
-            type='button'
-            className='button btntheme1'
-            onClick={() => setChangingPassword(false)}
+          <SettingsSection
+            icon={faShieldHalved}
+            title='Session'
+            description='Keep the launcher signed in.'
           >
-            Back
-          </button>
-        </form>
-      </div>
-    </>
-  )
-}
-
-function AccountLoggedIn () {
-  const { account, accountName, setServerVersionList } = useGlobal()
-  const [changingUsername, setChangingUsername] = useState<boolean>(false)
-  const [changingPassword, setChangingPassword] = useState<boolean>(false)
-  const [refreshLogin, setRefreshLogin] = useState<boolean>(false)
-
-  if (changingUsername)
-    return <AccountChangeUsername setChangingUsername={setChangingUsername} />
-
-  if (changingPassword)
-    return <AccountChangePassword setChangingPassword={setChangingPassword} />
-
-  if (refreshLogin)
-    return <AccountRefreshLogin setRefreshLogin={setRefreshLogin} />
-
-  return (
-    <>
-      <p className='page-title ml-4 mt-4'>Account</p>
-      <div className='ml-4 mt-4 bg-(--col1) border border-(--col3) rounded-lg p-4 w-fit h-fit'>
-        <p>Logged in as: {accountName}</p>
-        <div className='flex justify-center flex-col gap-2 mt-4 text-center'>
-          <button
-            onClick={() => setChangingUsername(true)}
-            className='button btntheme1'
-          >
-            Change username
-          </button>
-          <button
-            onClick={() => setChangingPassword(true)}
-            className='button btntheme1'
-          >
-            Change password
-          </button>
-          <button
-            onClick={() => setRefreshLogin(true)}
-            className='button btntheme1'
-          >
-            Refresh login
-          </button>
-          <button
-            onClick={async () => {
-              const manifest = await fetchSignedJson<ServerVersionsResponse>(
-                API_BASE + '/launcher/versions',
-                { Authorization: '' }
-              )
-              if (manifest) setServerVersionList(manifest)
-
-              await account?.clear()
-            }}
-            className='button btntheme1'
-          >
-            Logout
-          </button>
+            <SettingRow
+              icon={faArrowsRotate}
+              label='Refresh login'
+              description='Sign in again if your session has expired.'
+              control={
+                <Link to='/main/account/refresh-login' className='button btntheme1'>
+                  Refresh
+                </Link>
+              }
+            />
+            <SettingRow
+              icon={faRightFromBracket}
+              label='Log out'
+              description='Signs this launcher out of your account.'
+              control={
+                <button
+                  className='button btn-danger flex items-center gap-2'
+                  onClick={async () => {
+                    await refreshManifest('', setServerVersionList)
+                    await account?.clear()
+                  }}
+                >
+                  <FontAwesomeIcon icon={faRightFromBracket} />
+                  Log out
+                </button>
+              }
+            />
+          </SettingsSection>
         </div>
       </div>
-    </>
+    </AccountFrame>
   )
-}
-
-function AccountRefreshLogin ({
-  setRefreshLogin
-}: {
-  setRefreshLogin: Dispatch<SetStateAction<boolean>>
-}) {
-  const { account, setServerVersionList } = useGlobal()
-  const [username, setUsername] = useState<string>('')
-  const [password, setPassword] = useState<string>('')
-
-  return (
-    <>
-      <p className='page-title ml-4 mt-4'>Account Refresh Login</p>
-      <div className='ml-4 mt-4 bg-(--col1) border border-(--col3) rounded-lg p-4 w-fit h-fit'>
-        <form
-          className='flex flex-col gap-2'
-          onSubmit={async e => {
-            e.preventDefault()
-
-            const response = await fetch(
-              'https://games.lncvrt.xyz/api/account/login',
-              {
-                method: 'POST',
-                headers: {
-                  'Content-Type': 'application/json'
-                },
-                body: JSON.stringify({
-                  username,
-                  password
-                })
-              }
-            )
-            const signature = response.headers.get('x-signature') ?? ''
-            const data = await response.json()
-            if (
-              response.status != 200 ||
-              !(await verifySignature(JSON.stringify(data), signature))
-            ) {
-              await message(
-                "Failed to login, there was an issue validating the data wasn't tampered with.",
-                { title: 'Request tampered', kind: 'error' }
-              )
-              return
-            }
-            if (data.success) {
-              const manifest = await fetchSignedJson<ServerVersionsResponse>(
-                API_BASE + '/launcher/versions',
-                { Authorization: data.data.session }
-              )
-              if (manifest) setServerVersionList(manifest)
-
-              await account?.set('session', data.data.session)
-              await account?.set('name', data.data.username)
-              await account?.set('id', data.data.id)
-              await account?.set('admin', data.data.admin)
-              setRefreshLogin(false)
-            } else {
-              await message(data.message || 'n/a', {
-                title: 'Failed to refresh login',
-                kind: 'error'
-              })
-            }
-          }}
-        >
-          <input
-            id='username'
-            name='username'
-            placeholder='Username'
-            type='username'
-            value={username}
-            onChange={e => setUsername(e.target.value)}
-            required
-            className='input-field btntheme1'
-          />
-          <input
-            id='password'
-            name='password'
-            placeholder='Password'
-            type='password'
-            value={password}
-            onChange={e => setPassword(e.target.value)}
-            required
-            className='input-field btntheme1'
-          />
-          <button type='submit' className='button btntheme1'>
-            Refresh Login
-          </button>
-          <button
-            type='button'
-            className='button btntheme1'
-            onClick={() => setRefreshLogin(false)}
-          >
-            Back
-          </button>
-        </form>
-      </div>
-    </>
-  )
-}
-
-export default function AccountsPage () {
-  const { accountSession, accountId, accountName } = useGlobal()
-
-  if (!accountSession || !accountId || !accountName) return <AccountLoggedOut />
-  else return <AccountLoggedIn />
 }
