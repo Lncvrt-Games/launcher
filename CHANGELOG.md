@@ -1,3 +1,13 @@
+# v1.11.0
+
+- Redesign the launcher's look, with a new home page, settings, updater and downloads menu
+- Downloads menu now lets you pause, resume, cancel, or cancel everything, and shows why a download failed
+- Game icons now show up across the launcher
+- Fix installing a mod version removing older versions of that mod
+- Fix progress bars lagging behind during downloads
+- Fix the sidebar's downloads button being hard to click
+- And more
+
 # v1.10.2
 
 - Fix macOS Updater window

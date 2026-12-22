@@ -32,11 +32,11 @@ jobs:
             args: --target aarch64-pc-windows-msvc
             rust_targets: aarch64-pc-windows-msvc
           - name: macOS arm64
-            os: macos-latest
+            os: ["self-hosted", "macOS", "ARM64"]
             args: --target aarch64-apple-darwin
             rust_targets: aarch64-apple-darwin
           - name: macOS x64
-            os: macos-latest
+            os: ["self-hosted", "macOS", "ARM64"]
             args: --target x86_64-apple-darwin
             rust_targets: x86_64-apple-darwin
 
@@ -98,11 +98,6 @@ jobs:
       - uses: dtolnay/rust-toolchain@stable
         with:
           targets: ${{ matrix.rust_targets }}
-
-      - uses: swatinem/rust-cache@v2
-        with:
-          workspaces: ./src-tauri -> target
-          key: ${{ matrix.name }}
 
       - name: Install frontend dependencies
         run: bun install --frozen-lockfile
