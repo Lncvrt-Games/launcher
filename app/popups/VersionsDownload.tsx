@@ -54,7 +54,7 @@ export default function VersionsDownloadPopup () {
 
   return (
     <>
-      <p className='text-xl text-center'>
+      <p className='popup-title'>
         {inCategoryView
           ? `Select versions to download from ${game.categoryNames[downloadCategory]}`
           : 'Select versions to download'}
@@ -165,7 +165,7 @@ export default function VersionsDownloadPopup () {
           </>
         ) : (
           <div className='flex flex-col gap-2 justify-center text-center w-full h-full'>
-            <p className='text-2xl'>No versions available to download</p>
+            <p className='empty-state'>No versions available to download</p>
             <p>
               You may already have all versions installed for this{' '}
               {inCategoryView ? 'category' : 'game'}

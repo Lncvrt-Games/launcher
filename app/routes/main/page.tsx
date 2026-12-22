@@ -70,7 +70,7 @@ export default function HomePage () {
   return (
     <div className='mx-4 mt-4'>
       <div className='flex flex-col gap-1 mb-4'>
-        <p className='text-3xl'>Home</p>
+        <p className='page-title'>Home</p>
         <p className='text-gray-300'>Welcome back, {accountName ?? 'User'}!</p>
       </div>
       <div>

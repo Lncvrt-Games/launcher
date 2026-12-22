@@ -70,7 +70,7 @@ export default function ManageCategoryPopup () {
 
   return (
     <>
-      <p className='text-xl text-center'>Viewing {categoryName}</p>
+      <p className='popup-title'>Viewing {categoryName}</p>
       <div className='popup-content h-full w-full flex justify-center items-center flex-col gap-2'>
         <div className='flex flex-row gap-2 justify-center'>
           <div className='entry-info-item btntheme2'>
@@ -99,8 +99,8 @@ export default function ManageCategoryPopup () {
                 })}
               </p>
             </div>
-            <div
-              className='entry-info-item btntheme2'
+            <button
+              className='button btn-danger'
               onClick={async () => {
                 closePopup()
 
@@ -119,7 +119,7 @@ export default function ManageCategoryPopup () {
               title='Click to uninstall all versions in this category. This will NOT remove any progress or any save files.'
             >
               Uninstall
-            </div>
+            </button>
           </div>
         )}
       </div>

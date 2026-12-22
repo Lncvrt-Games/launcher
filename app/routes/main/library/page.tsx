@@ -43,7 +43,7 @@ export default function LibraryPage () {
   return (
     <div className='mx-4 mt-4'>
       <div className='flex justify-between items-center mb-4'>
-        <p className='text-3xl'>Games</p>
+        <p className='page-title'>Games</p>
         <button
           className='button btntheme1'
           onClick={() => {
@@ -66,7 +66,7 @@ export default function LibraryPage () {
       >
         {filteredGames.length == 0 ? (
           <div className='flex justify-center items-center h-full'>
-            <p className='text-3xl'>No games installed</p>
+            <p className='empty-state'>No games installed</p>
           </div>
         ) : (
           filteredGames.map(i => (
