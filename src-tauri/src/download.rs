@@ -1,5 +1,5 @@
 use crate::archive::{err_str, extract_archive, is_safe_relative};
-use crate::checksum::verify_checksum;
+use crate::checksum::{is_supported_hash, verify_checksum};
 use crate::storage::data_dir;
 use dashmap::DashSet;
 use futures_util::stream::StreamExt;
@@ -10,6 +10,10 @@ use tauri::window::{ProgressBarState, ProgressBarStatus};
 use tauri::{AppHandle, Emitter, Manager, WebviewWindow};
 use tokio::io::AsyncWriteExt;
 use tokio::time::timeout;
+
+fn failed(reason: &str) -> String {
+    format!("-1:{reason}")
+}
 
 static CANCELLED: OnceLock<DashSet<String>> = OnceLock::new();
 
@@ -104,7 +108,7 @@ pub(crate) async fn download(
 
     let Ok(base_dir) = data_dir(&app) else {
         let _ = app.emit("download-stop", name.clone());
-        return "-1".into();
+        return failed("Could not find the launcher data folder");
     };
     let downloads_path = base_dir.join("downloads");
     let game_path = base_dir.join("game");
@@ -128,6 +132,11 @@ pub(crate) async fn download(
         .await
         .map_or(0, |m| m.len());
 
+    if !is_supported_hash(&hash) {
+        let _ = app.emit("download-stop", name.clone());
+        return failed("The server did not provide a usable file hash");
+    }
+
     let mut request = reqwest::Client::new().get(&url);
     if resume_from > 0 {
         request = request.header("Range", format!("bytes={}-", resume_from));
@@ -136,7 +145,7 @@ pub(crate) async fn download(
         Ok(r) => r,
         Err(_) => {
             let _ = app.emit("download-stop", name.clone());
-            return "-1".into();
+            return failed("Could not reach the download server");
         }
     };
 
@@ -173,7 +182,7 @@ pub(crate) async fn download(
     };
     let Ok(mut file) = file else {
         let _ = app.emit("download-stop", name.clone());
-        return "-1".into();
+        return failed("Could not create the download file");
     };
 
     let mut downloaded = actual_resume_from;
@@ -190,11 +199,11 @@ pub(crate) async fn download(
 
         let Ok(chunk) = chunk_result else {
             let _ = app.emit("download-stop", name.clone());
-            return "-1".into();
+            return failed("The connection dropped during the download");
         };
         if file.write_all(&chunk).await.is_err() {
             let _ = app.emit("download-stop", name.clone());
-            return "-1".into();
+            return failed("Could not write to disk");
         }
         chunk_count += 1;
         downloaded += chunk.len() as u64;
@@ -235,19 +244,19 @@ pub(crate) async fn download(
 
     if total_size > 0 && downloaded < total_size {
         clear_progress(&window);
-        return "-1".into();
+        return failed("The download stopped before it finished");
     }
 
     let _ = app.emit("download-hash-checking", name.clone());
 
     let Ok(hash_matches) = verify_checksum(&download_part_path, &hash).await else {
         clear_progress(&window);
-        return "-1".into();
+        return failed("Could not read the downloaded file to check it");
     };
     if !hash_matches {
         let _ = tokio::fs::remove_file(&download_part_path).await;
         clear_progress(&window);
-        return "-1".into();
+        return failed("The file did not match the hash from the server");
     }
 
     if tokio::fs::rename(&download_part_path, &download_archive_path)
@@ -255,7 +264,7 @@ pub(crate) async fn download(
         .is_err()
     {
         clear_progress(&window);
-        return "-1".into();
+        return failed("Could not save the downloaded file");
     }
 
     let _ = tokio::fs::create_dir_all(game_path.join(&name)).await;
@@ -282,14 +291,14 @@ pub(crate) async fn download(
 
     if !unzipped {
         clear_progress(&window);
-        return "-1".into();
+        return failed("Could not extract the archive");
     }
 
     if download_type == 0 {
         if let Some(subfolder) = subfolder.as_deref().filter(|s| !s.trim().is_empty()) {
             if apply_subfolder(&game_path, &name, subfolder).await.is_err() {
                 clear_progress(&window);
-                return "-1".into();
+                return failed("Could not apply the folder layout");
             }
         }
     }

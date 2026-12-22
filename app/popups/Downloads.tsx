@@ -144,6 +144,11 @@ export default function DownloadsPopup () {
                 <div className='flex flex-col min-w-0 flex-1'>
                   <p className='entry-card-title'>{name}</p>
                   <p className='text-sm text-gray-300 truncate'>{kind}</p>
+                  {v.failed && v.failReason && (
+                    <p className='text-sm text-red-300 truncate' title={v.failReason}>
+                      {v.failReason}
+                    </p>
+                  )}
                 </div>
                 <MetaItem icon={status.icon} tone={status.tone} text={status.label} />
               </div>

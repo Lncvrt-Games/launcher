@@ -1,4 +1,6 @@
 export class DownloadProgress {
+  failReason?: string
+
   constructor (
     public version: string,
     public progress: number,

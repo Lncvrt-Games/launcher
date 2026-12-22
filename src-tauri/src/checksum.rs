@@ -19,6 +19,17 @@ async fn digest_file<D: Digest>(path: &Path) -> io::Result<String> {
     Ok(hex::encode(hasher.finalize()))
 }
 
+pub fn is_supported_hash(expected: &str) -> bool {
+    let Some((kind, value)) = expected.split_once(':') else {
+        return false;
+    };
+    !value.is_empty()
+        && matches!(
+            kind.to_ascii_lowercase().as_str(),
+            "md5" | "sha1" | "sha224" | "sha256" | "sha384" | "sha512"
+        )
+}
+
 pub async fn verify_checksum(path: &Path, expected: &str) -> io::Result<bool> {
     let Some((kind, expected_hash)) = expected.split_once(':') else {
         return Ok(false);

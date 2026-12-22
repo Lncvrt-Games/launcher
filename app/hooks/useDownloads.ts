@@ -155,17 +155,23 @@ export const useDownloads = (
         return
       }
 
-      const markFailed = async () => {
+      const markFailed = async (reason: string) => {
         setDownloadProgress(prev =>
           prev.map(d =>
             d.version === versionId
-              ? { ...d, queued: false, failed: true, progress: 0 }
+              ? {
+                  ...d,
+                  queued: false,
+                  failed: true,
+                  progress: 0,
+                  failReason: reason
+                }
               : d
           )
         )
         await notifyUser(
           'Download Failed',
-          `The download for version ${info.displayName} has failed.`
+          `The download for version ${info.displayName} has failed: ${reason}.`
         )
         await getCurrentWindow().requestUserAttention(
           UserAttentionType.Critical
@@ -194,7 +200,7 @@ export const useDownloads = (
           (downloadInfo.type == 2 ? '&modId=' + downloadInfo.modId : '')
       )
       if (!data?.success) {
-        await markFailed()
+        await markFailed('Could not get a download link from the server')
         finish()
         return
       }
@@ -229,7 +235,7 @@ export const useDownloads = (
           subfolder: info.subfolder ?? null
         })
       } catch {
-        res = '-1'
+        res = '-1:Could not start the download'
       }
 
       if (res === '1') {
@@ -249,8 +255,8 @@ export const useDownloads = (
           }
           return copy
         })
-      } else if (res === '-1') {
-        await markFailed()
+      } else if (res.startsWith('-1')) {
+        await markFailed(res.slice(3) || 'Unknown error')
       }
 
       finish()
@@ -305,7 +311,8 @@ export const useDownloads = (
         patchDownload(setDownloadProgress, payload, {
           downloading: true,
           paused: false,
-          failed: false
+          failed: false,
+          failReason: undefined
         }),
       'download-stop': payload =>
         patchDownload(setDownloadProgress, payload, { downloading: false })
@@ -343,6 +350,7 @@ export const useDownloads = (
               downloading: false,
               paused: false,
               failed: false,
+              failReason: undefined,
               canceled: false
             }
           : d
