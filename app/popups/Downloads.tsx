@@ -1,5 +1,6 @@
 import { useGlobal } from '../providers/GlobalProvider'
 import PageHeading from '../components/PageHeading'
+import GameIcon from '../components/GameIcon'
 import ProgressBar from '../components/ProgressBar'
 import { MetaItem } from '../components/EntryCard'
 import { formatEtaSmart } from '../lib/util'
@@ -121,6 +122,9 @@ export default function DownloadsPopup () {
           const kind =
             v.type == 1 ? 'Mod loader' : v.type == 2 ? 'Mod' : 'Game version'
           const kindIcon = v.type == 1 ? faPlug : v.type == 2 ? faPuzzlePiece : faDownload
+          const gameIcon = serverVersionList?.games.find(
+            g => g.id == (info?.game ?? v.modGame)
+          )?.icon
           const isRunning = v.downloading || v.hash_checking || v.unzipping
 
           const progress = v.unzipping
@@ -134,8 +138,8 @@ export default function DownloadsPopup () {
           return (
             <div key={v.version} className='download-card'>
               <div className='flex items-center gap-3 min-w-0'>
-                <span className='entry-card-icon'>
-                  <FontAwesomeIcon icon={kindIcon} />
+                <span className={gameIcon ? 'entry-card-icon game-art' : 'entry-card-icon'}>
+                  <GameIcon icon={gameIcon} fallback={kindIcon} className='w-full h-full' />
                 </span>
                 <div className='flex flex-col min-w-0 flex-1'>
                   <p className='entry-card-title'>{name}</p>

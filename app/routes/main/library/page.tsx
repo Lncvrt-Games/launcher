@@ -83,6 +83,7 @@ export default function LibraryPage () {
               <EntryCard
                 key={i.id}
                 icon={faGamepad}
+                gameIcon={i.icon}
                 title={i.name}
                 tag={developerMode ? String(i.id) : undefined}
                 hint='Click to view game installs. Right-click to manage this game.'

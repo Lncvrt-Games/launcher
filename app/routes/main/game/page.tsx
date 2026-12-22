@@ -77,7 +77,7 @@ export default function GamePage () {
   return (
     <div className='mx-4 mt-4'>
       <div className='page-header'>
-        <PageHeading icon={faLayerGroup}>{game.name} Installs</PageHeading>
+        <PageHeading icon={faLayerGroup} gameIcon={game.icon}>{game.name} Installs</PageHeading>
         <div className='flex gap-2'>
           {game.id == 1 && (
             <>

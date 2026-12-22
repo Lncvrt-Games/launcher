@@ -1,6 +1,7 @@
 import { useGlobal } from '../providers/GlobalProvider'
 import { faGamepad, faDownload } from '@fortawesome/free-solid-svg-icons'
 import PageHeading from '../components/PageHeading'
+import GameIcon from '../components/GameIcon'
 import {
   faArrowUpRightFromSquare,
   faInfo
@@ -53,10 +54,15 @@ export default function GamesDownloadPopup () {
               >
                 <FontAwesomeIcon icon={faInfo} /> Info
               </button>
-              <p className='text-2xl text-center truncate' title={g.name}>
-                {developerMode ? <span className='text-sm'>{g.id} </span> : ''}
-                {g.name}
-              </p>
+              <div className='flex items-center justify-center gap-3 min-w-0'>
+                <span className={g.icon ? 'game-art flex justify-center items-center w-10 h-10 shrink-0' : 'page-heading-icon'}>
+                  <GameIcon icon={g.icon} className='w-full h-full' />
+                </span>
+                <p className='text-2xl truncate' title={g.name}>
+                  {developerMode ? <span className='text-sm'>{g.id} </span> : ''}
+                  {g.name}
+                </p>
+              </div>
               <button
                 className='button btntheme3'
                 onClick={() => {

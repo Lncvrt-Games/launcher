@@ -65,7 +65,7 @@ export default function ManageGamePopup () {
 
   return (
     <>
-      <PageHeading variant='popup' icon={faGamepad}>Viewing {gameInfo?.name}</PageHeading>
+      <PageHeading variant='popup' icon={faGamepad} gameIcon={gameInfo?.icon}>Viewing {gameInfo?.name}</PageHeading>
       <div className='popup-content h-full w-full flex justify-center items-center flex-col gap-2'>
         <div className='flex flex-row gap-2 justify-center'>
           {gameInfo?.official ? (

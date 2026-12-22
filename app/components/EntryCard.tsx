@@ -4,6 +4,7 @@ import { FontAwesomeIcon } from '@fortawesome/react-fontawesome'
 import { faChevronRight } from '@fortawesome/free-solid-svg-icons'
 import type { IconDefinition } from '@fortawesome/fontawesome-svg-core'
 import type { MouseEventHandler, ReactNode } from 'react'
+import GameIcon from './GameIcon'
 
 export function MetaItem ({
   icon,
@@ -29,6 +30,7 @@ export function MetaItem ({
 
 export default function EntryCard ({
   icon,
+  gameIcon,
   title,
   tag,
   meta,
@@ -38,6 +40,7 @@ export default function EntryCard ({
   onContextMenu
 }: {
   icon: IconDefinition
+  gameIcon?: number | null
   title: string
   tag?: string
   meta?: ReactNode
@@ -58,8 +61,12 @@ export default function EntryCard ({
         if (e.key === 'Enter') e.currentTarget.click()
       }}
     >
-      <span className='entry-card-icon'>
-        <FontAwesomeIcon icon={icon} />
+      <span className={gameIcon ? 'entry-card-icon game-art' : 'entry-card-icon'}>
+        {gameIcon !== undefined ? (
+          <GameIcon icon={gameIcon} fallback={icon} className='w-full h-full' />
+        ) : (
+          <FontAwesomeIcon icon={icon} />
+        )}
       </span>
       <div className='entry-card-body'>
         <div className='flex items-center gap-2 min-w-0'>

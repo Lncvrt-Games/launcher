@@ -57,7 +57,7 @@ export default function VersionsDownloadPopup () {
 
   return (
     <>
-      <PageHeading variant='popup' icon={faLayerGroup}>
+      <PageHeading variant='popup' icon={faLayerGroup} gameIcon={game?.icon}>
         {inCategoryView
           ? `Select versions to download from ${game.categoryNames[downloadCategory]}`
           : 'Select versions to download'}

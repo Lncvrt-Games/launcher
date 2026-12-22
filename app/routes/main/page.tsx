@@ -3,6 +3,7 @@
 import { useNavigate } from 'react-router'
 import { useGlobal } from '../../providers/GlobalProvider'
 import PageHeading from '../../components/PageHeading'
+import GameIcon, { gameIconUrl } from '../../components/GameIcon'
 import { SettingsSection } from '../../components/SettingsUI'
 import { formatDistanceToNow } from 'date-fns'
 import { FontAwesomeIcon } from '@fortawesome/react-fontawesome'
@@ -70,11 +71,13 @@ function QuickAction ({
 
 function RecentCard ({
   name,
+  image,
   timestamp,
   onPlay,
   onManage
 }: {
   name: string
+  image?: number | null
   timestamp: number
   onPlay: () => void
   onManage: () => void
@@ -82,7 +85,22 @@ function RecentCard ({
   return (
     <div className='recent-card'>
       <div className='recent-card-art'>
-        <FontAwesomeIcon icon={faGamepad} />
+        {image ? (
+          <>
+            <img
+              src={gameIconUrl(image)}
+              alt=''
+              aria-hidden
+              draggable={false}
+              className='recent-card-backdrop'
+            />
+            <div className='recent-card-icon'>
+              <GameIcon icon={image} className='w-full h-full' />
+            </div>
+          </>
+        ) : (
+          <FontAwesomeIcon icon={faGamepad} />
+        )}
       </div>
       <div className='recent-card-body'>
         <p className='recent-card-title' title={name}>
@@ -152,7 +170,10 @@ export default function HomePage () {
       const versionInfo = serverVersionList?.versions.find(
         v => v.id == key.split('-').slice(1).join('-')
       )
-      return versionInfo ? [{ key, timestamp, versionInfo }] : []
+      if (!versionInfo) return []
+      const gameId = Number(key.split('-')[0])
+      const image = serverVersionList?.games.find(g => g.id == gameId)?.icon
+      return [{ key, timestamp, versionInfo, image }]
     })
     .slice(0, 6)
 
@@ -230,10 +251,11 @@ export default function HomePage () {
             <p className='text-gray-300'>You have not launched anything yet.</p>
           ) : (
             <div className='recent-strip'>
-              {recentLaunches.map(({ key, timestamp, versionInfo }) => (
+              {recentLaunches.map(({ key, timestamp, versionInfo, image }) => (
                 <RecentCard
                   key={key}
                   name={versionInfo.displayName}
+                  image={image}
                   timestamp={timestamp}
                   onPlay={() => launchGame(versionInfo)}
                   onManage={() => {
@@ -264,8 +286,8 @@ export default function HomePage () {
                       navigate('/main/game?id=' + g.id)
                     }}
                   >
-                    <span className='entry-card-icon'>
-                      <FontAwesomeIcon icon={faGamepad} />
+                    <span className={g.icon ? 'entry-card-icon game-art' : 'entry-card-icon'}>
+                      <GameIcon icon={g.icon} className='w-full h-full' />
                     </span>
                     <div className='entry-card-body text-left'>
                       <p className='entry-card-title'>{g.name}</p>

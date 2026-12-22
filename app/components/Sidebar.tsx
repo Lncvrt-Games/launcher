@@ -4,6 +4,7 @@ import '../styles/sidebar.css'
 import Icon from '../assets/Icon.png'
 import { openUrl } from '@tauri-apps/plugin-opener'
 import { FontAwesomeIcon } from '@fortawesome/react-fontawesome'
+import GameIcon from './GameIcon'
 import {
   faCog,
   faDownload,
@@ -207,12 +208,14 @@ export default function Sidebar () {
               }}
               title='Click to view game installs.'
             >
-              <FontAwesomeIcon
-                icon={
+              <GameIcon
+                icon={i.icon}
+                fallback={
                   Object.entries(i.categoryNames).length > 0
                     ? faLayerGroup
                     : faGamepad
                 }
+                className='w-5 h-5 rounded-sm'
               />
               <span className='link-label'>{i.name}</span>
             </div>
