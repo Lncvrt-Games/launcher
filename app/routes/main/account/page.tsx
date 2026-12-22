@@ -17,7 +17,7 @@ function AccountLoggedOut () {
 
   return (
     <>
-      <p className='text-3xl ml-4 mt-4'>Account Login</p>
+      <p className='page-title ml-4 mt-4'>Account Login</p>
       <div className='ml-4 mt-4 bg-(--col1) border border-(--col3) rounded-lg p-4 w-fit h-fit'>
         <form
           className='flex flex-col gap-2'
@@ -141,7 +141,7 @@ function AccountChangeUsername ({
 
   return (
     <>
-      <p className='text-3xl ml-4 mt-4'>Change Account Username</p>
+      <p className='page-title ml-4 mt-4'>Change Account Username</p>
       <div className='ml-4 mt-4 bg-(--col1) border border-(--col3) rounded-lg p-4 w-fit h-fit'>
         <form
           className='flex flex-col gap-2'
@@ -223,7 +223,7 @@ function AccountChangePassword ({
 
   return (
     <>
-      <p className='text-3xl ml-4 mt-4'>Change Account Password</p>
+      <p className='page-title ml-4 mt-4'>Change Account Password</p>
       <div className='ml-4 mt-4 bg-(--col1) border border-(--col3) rounded-lg p-4 w-fit h-fit'>
         <form
           className='flex flex-col gap-2'
@@ -335,7 +335,7 @@ function AccountLoggedIn () {
 
   return (
     <>
-      <p className='text-3xl ml-4 mt-4'>Account</p>
+      <p className='page-title ml-4 mt-4'>Account</p>
       <div className='ml-4 mt-4 bg-(--col1) border border-(--col3) rounded-lg p-4 w-fit h-fit'>
         <p>Logged in as: {accountName}</p>
         <div className='flex justify-center flex-col gap-2 mt-4 text-center'>
@@ -388,7 +388,7 @@ function AccountRefreshLogin ({
 
   return (
     <>
-      <p className='text-3xl ml-4 mt-4'>Account Refresh Login</p>
+      <p className='page-title ml-4 mt-4'>Account Refresh Login</p>
       <div className='ml-4 mt-4 bg-(--col1) border border-(--col3) rounded-lg p-4 w-fit h-fit'>
         <form
           className='flex flex-col gap-2'

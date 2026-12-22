@@ -37,7 +37,7 @@ export default function SettingsPage () {
 
   return (
     <>
-      <p className='text-3xl ml-4 mt-4'>Settings</p>
+      <p className='page-title ml-4 mt-4'>Settings</p>
       <div className='flex flex-row p-4 gap-4'>
         <div className='bg-(--col1) border border-(--col3) rounded-lg p-4 w-fit h-fit'>
           <Setting

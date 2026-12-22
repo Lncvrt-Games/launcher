@@ -43,7 +43,7 @@ export default function ManageVersionPopup () {
 
   return (
     <>
-      <p className='text-xl text-center'>Viewing {versionInfo?.displayName}</p>
+      <p className='popup-title'>Viewing {versionInfo?.displayName}</p>
       <div className='popup-content h-full w-full flex justify-center items-center flex-col gap-2'>
         <div className='flex flex-row gap-2 justify-center'>
           {!viewingInfoFromDownloads && (
@@ -71,16 +71,13 @@ export default function ManageVersionPopup () {
                 </div>
               )}
               {versionInfo.changelog && (
-                <div
-                  className='entry-info-item btntheme2'
+                <button
+                  className='button btntheme1'
                   onClick={() => setPopupMode(4)}
                 >
-                  <p>View Changelog</p>
-                  <FontAwesomeIcon
-                    icon={faArrowUpRightFromSquare}
-                    color='lightgray'
-                  />
-                </div>
+                  View Changelog
+                  <FontAwesomeIcon icon={faArrowUpRightFromSquare} />
+                </button>
               )}
             </>
           )}
@@ -97,19 +94,16 @@ export default function ManageVersionPopup () {
                 })}
               </p>
             </div>
-            <div
-              className='entry-info-item btntheme2'
+            <button
+              className='button btntheme1'
               onClick={async () => openFolder(managingVersion)}
               title="Click to browse the game's files."
             >
               Open Folder
-              <FontAwesomeIcon
-                icon={faArrowUpRightFromSquare}
-                color='lightgray'
-              />
-            </div>
-            <div
-              className='entry-info-item btntheme2'
+              <FontAwesomeIcon icon={faArrowUpRightFromSquare} />
+            </button>
+            <button
+              className='button btn-danger'
               onClick={async () => {
                 closePopup()
                 uninstallVersion(managingVersion)
@@ -117,18 +111,15 @@ export default function ManageVersionPopup () {
               title='Click to uninstall this game. This will NOT remove any progress or any save files.'
             >
               Uninstall
-            </div>
-            <div
-              className='entry-info-item btntheme2'
+            </button>
+            <button
+              className='button btntheme1'
               onClick={async () => {
-                //change popup to downloads
                 setManagingVersion(null)
                 setPopupMode(1)
 
-                //uninstall
                 uninstallVersion(managingVersion)
 
-                //reinstall
                 setSelectedVersionList([managingVersion])
                 await downloadVersions([
                   {
@@ -140,7 +131,7 @@ export default function ManageVersionPopup () {
               title="Click to reinstall this game. This will NOT remove any progress or any save files. This WILL uninstall any modifications to the game's executable files."
             >
               Reinstall
-            </div>
+            </button>
           </div>
         )}
       </div>

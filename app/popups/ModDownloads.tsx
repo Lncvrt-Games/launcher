@@ -102,7 +102,7 @@ export default function ModDownloadsPopup () {
           <FontAwesomeIcon icon={faRefresh} />
         </button>
       )}
-      <p className='text-xl text-center'>
+      <p className='popup-title'>
         {!showModInfo
           ? versionInfo?.displayName + ' Mod Manager'
           : showModInfo.name +
@@ -142,7 +142,7 @@ export default function ModDownloadsPopup () {
                   String(versionInfo?.game + '-' + v.id)
                 )
           ).length == 0) ? (
-          <p className='text-2xl flex justify-center items-center h-full'>
+          <p className='empty-state flex justify-center items-center h-full'>
             {typeof mods == 'number'
               ? mods == 0
                 ? 'Loading'

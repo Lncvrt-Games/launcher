@@ -27,7 +27,7 @@ export default function DownloadsPopup () {
 
   return (
     <>
-      <p className='text-xl text-center'>Downloads</p>
+      <p className='popup-title'>Downloads</p>
       <div className='popup-content'>
         {downloadProgress.map((v, i) => {
           const queuePosition = downloadQueue.indexOf(v.version)

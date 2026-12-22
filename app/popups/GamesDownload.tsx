@@ -23,7 +23,7 @@ export default function GamesDownloadPopup () {
 
   return (
     <>
-      <p className='text-xl text-center'>Select a game to download</p>
+      <p className='popup-title'>Select a game to download</p>
       <div className='popup-content'>
         {serverVersionList?.games
           .filter(g => {

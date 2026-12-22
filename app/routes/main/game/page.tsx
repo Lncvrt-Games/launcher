@@ -65,7 +65,7 @@ export default function GamePage () {
   return (
     <div className='mx-4 mt-4'>
       <div className='flex justify-between items-center mb-4'>
-        <p className='text-3xl truncate min-w-0 flex-1'>{game.name} Installs</p>
+        <p className='page-title truncate min-w-0 flex-1'>{game.name} Installs</p>
         <div className='flex gap-2'>
           {game.id == 1 && (
             <>
@@ -277,7 +277,7 @@ export default function GamePage () {
               return info.game === id
             }).length === 0) && (
             <div className='flex justify-center items-center h-full'>
-              <p className='text-3xl'>No versions installed</p>
+              <p className='empty-state'>No versions installed</p>
             </div>
           )}
         {filteredVersions

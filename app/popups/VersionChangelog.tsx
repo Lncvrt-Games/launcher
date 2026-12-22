@@ -26,7 +26,7 @@ export default function VersionChangelogPopup () {
           <FontAwesomeIcon icon={raw ? faEyeSlash : faEye} />
         </button>
       )}
-      <p className='text-xl text-center'>
+      <p className='popup-title'>
         Viewing changelog {versionInfo?.displayName}
       </p>
       <div className='popup-content h-full w-full p-2 select-text'>

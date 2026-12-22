@@ -63,7 +63,7 @@ export default function ManageGamePopup () {
 
   return (
     <>
-      <p className='text-xl text-center'>Viewing {gameInfo?.name}</p>
+      <p className='popup-title'>Viewing {gameInfo?.name}</p>
       <div className='popup-content h-full w-full flex justify-center items-center flex-col gap-2'>
         <div className='flex flex-row gap-2 justify-center'>
           {gameInfo?.official ? (
@@ -119,8 +119,8 @@ export default function ManageGamePopup () {
                   })}
                 </p>
               </div>
-              <div
-                className='entry-info-item btntheme2'
+              <button
+                className='button btn-danger'
                 onClick={async () => {
                   closePopup()
                   if (!versionsInstalled) return
@@ -163,7 +163,7 @@ export default function ManageGamePopup () {
                 title='Click to uninstall this game. This will NOT remove any progress or any save files.'
               >
                 Uninstall
-              </div>
+              </button>
             </>
           )}
         </div>

@@ -160,6 +160,22 @@ body {
   @apply relative h-fit bg-(--col3) m-2 p-2 rounded-lg border border-(--col5);
 }
 
+.page-title {
+  @apply text-3xl;
+}
+
+.popup-title {
+  @apply text-xl text-center;
+}
+
+.empty-state {
+  @apply text-2xl text-center text-gray-300;
+}
+
+.btn-danger {
+  @apply bg-(--col2) border-red-900 text-red-300 hover:bg-red-950 hover:border-red-700;
+}
+
 .popup-top-button {
   @apply flex justify-center items-center absolute text-2xl text-gray-200 hover:text-white cursor-pointer h-12 w-12 p-3 rounded-lg top-2 transition-colors border;
 }
