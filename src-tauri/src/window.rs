@@ -71,11 +71,11 @@ pub(crate) fn create_updater_window(
 
     #[cfg(target_os = "macos")]
     {
-        builder = builder.inner_size(400.0, 265.0 + 32.0);
+        builder = builder.inner_size(400.0, 240.0 + 32.0);
     }
     #[cfg(not(target_os = "macos"))]
     {
-        builder = builder.inner_size(400.0, 265.0);
+        builder = builder.inner_size(400.0, 240.0);
     }
 
     let window = builder.build().expect("failed to build updater window");

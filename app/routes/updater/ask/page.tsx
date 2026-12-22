@@ -63,11 +63,18 @@ function AskUpdateContent () {
   return (
     <UpdaterShell
       title={`Version ${availableVersion} is ready`}
-      subtitle={`You're on ${version}. Update now or skip this one.`}
+      subtitle={`You're on ${version}. Update now or see if you can skip this one.`}
     >
       <div className='updater-actions'>
         <button
-          className='button btntheme1'
+          className='button btn-primary updater-primary'
+          onClick={() => navigate('/updater/updating')}
+        >
+          <FontAwesomeIcon icon={faDownload} />
+          Update
+        </button>
+        <button
+          className='button updater-secondary'
           onClick={async () => {
             await message(changelog, {
               title: 'Changelog for ' + availableVersion,
@@ -79,7 +86,7 @@ function AskUpdateContent () {
           Changelog
         </button>
         <button
-          className='button btntheme1'
+          className='button updater-secondary'
           onClick={async () => {
             setLoading(true)
             const response = await fetch(
@@ -124,13 +131,6 @@ function AskUpdateContent () {
         >
           Skip
           <FontAwesomeIcon icon={faArrowRight} />
-        </button>
-        <button
-          className='button btn-primary'
-          onClick={() => navigate('/updater/updating')}
-        >
-          <FontAwesomeIcon icon={faDownload} />
-          Update
         </button>
       </div>
     </UpdaterShell>

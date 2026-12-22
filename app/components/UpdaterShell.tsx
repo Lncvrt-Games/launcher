@@ -6,10 +6,12 @@ import type { ReactNode } from 'react'
 export default function UpdaterShell ({
   title,
   subtitle,
+  action,
   children
 }: {
   title: string
   subtitle?: ReactNode
+  action?: ReactNode
   children?: ReactNode
 }) {
   return (
@@ -28,6 +30,7 @@ export default function UpdaterShell ({
             <p className='updater-title'>{title}</p>
             {subtitle && <p className='updater-subtitle'>{subtitle}</p>}
           </div>
+          {action && <div className='ml-auto shrink-0'>{action}</div>}
         </div>
         {children}
       </div>
