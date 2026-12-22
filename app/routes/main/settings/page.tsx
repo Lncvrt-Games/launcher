@@ -3,7 +3,9 @@
 import { Setting } from '../../../components/Setting'
 import { useGlobal } from '../../../providers/GlobalProvider'
 import { copyToClipboard } from '../../../lib/clipboard'
-import { arch, platform } from '@tauri-apps/plugin-os'
+import { API_BASE, fetchSignedJson } from '../../../lib/api'
+import type { ServerVersionsResponse } from '../../../types/ServerVersionsResponse'
+import { platform } from '@tauri-apps/plugin-os'
 import { confirm, message, open } from '@tauri-apps/plugin-dialog'
 import { invoke } from '@tauri-apps/api/core'
 import Dropdown from '../../../components/Dropdown'
@@ -14,7 +16,6 @@ import { openPath } from '@tauri-apps/plugin-opener'
 import { appLocalDataDir } from '@tauri-apps/api/path'
 import { getCurrentWindow } from '@tauri-apps/api/window'
 import { app } from '@tauri-apps/api'
-import { verifySignature } from '../../../lib/util'
 
 export default function SettingsPage () {
   const {
@@ -290,37 +291,17 @@ export default function SettingsPage () {
             className='button btntheme1'
             title="If a new game version was added while the launcher was open, you can refresh it so it get's added here."
             onClick={async () => {
-              try {
-                const response = await fetch(
-                  'https://games.lncvrt.xyz/api/launcher/versions',
-                  {
-                    headers: {
-                      Requester: 'LncvrtGamesLauncherClient',
-                      ClientVersion: await app.getVersion(),
-                      ClientPlatform: platform() + '-' + arch(),
-                      Authorization: accountSession ?? ''
-                    }
-                  }
-                )
-
-                const signature = response.headers.get('x-signature') ?? ''
-                const data = await response.json()
-                if (
-                  response.status == 200 &&
-                  (await verifySignature(JSON.stringify(data), signature))
-                ) {
-                  setServerVersionList(data)
-                  await message('The version manifest is now updated!', {
-                    title: 'Version manifest refreshed',
-                    kind: 'info'
-                  })
-                } else {
-                  await message(
-                    'Failed to get version manifest, please try again later.',
-                    { title: 'Error fetching launcher manifest', kind: 'error' }
-                  )
-                }
-              } catch {
+              const manifest = await fetchSignedJson<ServerVersionsResponse>(
+                API_BASE + '/launcher/versions',
+                { Authorization: accountSession ?? '' }
+              )
+              if (manifest) {
+                setServerVersionList(manifest)
+                await message('The version manifest is now updated!', {
+                  title: 'Version manifest refreshed',
+                  kind: 'info'
+                })
+              } else {
                 await message(
                   'Failed to get version manifest, please try again later.',
                   { title: 'Error fetching launcher manifest', kind: 'error' }

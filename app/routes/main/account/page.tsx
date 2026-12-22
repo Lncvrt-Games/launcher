@@ -2,11 +2,11 @@
 
 import { verifySignature } from '../../../lib/util'
 import { useGlobal } from '../../../providers/GlobalProvider'
-import { app } from '@tauri-apps/api'
+import { API_BASE, fetchSignedJson } from '../../../lib/api'
+import type { ServerVersionsResponse } from '../../../types/ServerVersionsResponse'
 import { message } from '@tauri-apps/plugin-dialog'
 import { fetch } from '@tauri-apps/plugin-http'
 import { openUrl } from '@tauri-apps/plugin-opener'
-import { arch, platform } from '@tauri-apps/plugin-os'
 import { useState } from 'react'
 import type { Dispatch, SetStateAction } from 'react'
 
@@ -50,25 +50,11 @@ function AccountLoggedOut () {
               return
             }
             if (data.success) {
-              const response2 = await fetch(
-                'https://games.lncvrt.xyz/api/launcher/versions',
-                {
-                  headers: {
-                    Requester: 'LncvrtGamesLauncherClient',
-                    ClientVersion: await app.getVersion(),
-                    ClientPlatform: platform() + '-' + arch(),
-                    Authorization: data.data.session
-                  }
-                }
+              const manifest = await fetchSignedJson<ServerVersionsResponse>(
+                API_BASE + '/launcher/versions',
+                { Authorization: data.data.session }
               )
-              const signature2 = response2.headers.get('x-signature') ?? ''
-              const data2 = await response2.json()
-              if (
-                response2.status == 200 &&
-                (await verifySignature(JSON.stringify(data2), signature2))
-              ) {
-                setServerVersionList(data2)
-              }
+              if (manifest) setServerVersionList(manifest)
 
               await account?.set('session', data.data.session)
               await account?.set('name', data.data.username)
@@ -278,25 +264,11 @@ function AccountChangePassword ({
               return
             }
             if (data.success) {
-              const response2 = await fetch(
-                'https://games.lncvrt.xyz/api/launcher/versions',
-                {
-                  headers: {
-                    Requester: 'LncvrtGamesLauncherClient',
-                    ClientVersion: await app.getVersion(),
-                    ClientPlatform: platform() + '-' + arch(),
-                    Authorization: data.data
-                  }
-                }
+              const manifest = await fetchSignedJson<ServerVersionsResponse>(
+                API_BASE + '/launcher/versions',
+                { Authorization: data.data }
               )
-              const signature2 = response2.headers.get('x-signature') ?? ''
-              const data2 = await response2.json()
-              if (
-                response2.status == 200 &&
-                (await verifySignature(JSON.stringify(data2), signature2))
-              ) {
-                setServerVersionList(data2)
-              }
+              if (manifest) setServerVersionList(manifest)
 
               await account?.set('session', data.data)
               setChangingPassword(false)
@@ -387,25 +359,11 @@ function AccountLoggedIn () {
           </button>
           <button
             onClick={async () => {
-              const response = await fetch(
-                'https://games.lncvrt.xyz/api/launcher/versions',
-                {
-                  headers: {
-                    Requester: 'LncvrtGamesLauncherClient',
-                    ClientVersion: await app.getVersion(),
-                    ClientPlatform: platform() + '-' + arch(),
-                    Authorization: ''
-                  }
-                }
+              const manifest = await fetchSignedJson<ServerVersionsResponse>(
+                API_BASE + '/launcher/versions',
+                { Authorization: '' }
               )
-              const signature = response.headers.get('x-signature') ?? ''
-              const data = await response.json()
-              if (
-                response.status == 200 &&
-                (await verifySignature(JSON.stringify(data), signature))
-              ) {
-                setServerVersionList(data)
-              }
+              if (manifest) setServerVersionList(manifest)
 
               await account?.clear()
             }}
@@ -463,25 +421,11 @@ function AccountRefreshLogin ({
               return
             }
             if (data.success) {
-              const response2 = await fetch(
-                'https://games.lncvrt.xyz/api/launcher/versions',
-                {
-                  headers: {
-                    Requester: 'LncvrtGamesLauncherClient',
-                    ClientVersion: await app.getVersion(),
-                    ClientPlatform: platform() + '-' + arch(),
-                    Authorization: data.data.session
-                  }
-                }
+              const manifest = await fetchSignedJson<ServerVersionsResponse>(
+                API_BASE + '/launcher/versions',
+                { Authorization: data.data.session }
               )
-              const signature2 = response2.headers.get('x-signature') ?? ''
-              const data2 = await response2.json()
-              if (
-                response2.status == 200 &&
-                (await verifySignature(JSON.stringify(data2), signature2))
-              ) {
-                setServerVersionList(data2)
-              }
+              if (manifest) setServerVersionList(manifest)
 
               await account?.set('session', data.data.session)
               await account?.set('name', data.data.username)

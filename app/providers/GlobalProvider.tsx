@@ -1,83 +1,31 @@
 'use client'
 
 import { createContext, useContext } from 'react'
-import type { ReactNode, Dispatch, SetStateAction } from 'react'
-import { DownloadProgress } from '../types/DownloadProgress'
-import type { ServerVersionsResponse } from '../types/ServerVersionsResponse'
-import type { Mod } from '../types/Mod'
-import { Store } from '@tauri-apps/plugin-store'
+import type { ReactNode } from 'react'
 import type { GameVersion } from '../types/GameVersion'
+import type { StartupState } from '../hooks/useStartup'
+import type { StoreState } from '../hooks/useStoreState'
+import type { DownloadsState } from '../hooks/useDownloads'
+import type { PopupState } from '../hooks/usePopup'
 
-type GlobalCtxType = {
-  serverVersionList: ServerVersionsResponse | null
-  setServerVersionList: Dispatch<SetStateAction<ServerVersionsResponse | null>>
-  selectedVersionList: string[]
-  setSelectedVersionList: (value: SetStateAction<string[]>) => void
-  downloadProgress: DownloadProgress[]
-  setDownloadProgress: Dispatch<SetStateAction<DownloadProgress[]>>
-  showPopup: boolean
-  setShowPopup: Dispatch<SetStateAction<boolean>>
-  popupMode: number | null
-  setPopupMode: Dispatch<SetStateAction<number | null>>
-  fadeOut: boolean
-  setFadeOut: Dispatch<SetStateAction<boolean>>
-  managingVersion: string | null
-  setManagingVersion: Dispatch<SetStateAction<string | null>>
-  setSelectedGame: Dispatch<SetStateAction<number | null>>
-  viewingInfoFromDownloads: boolean
-  version: string | null
-  downloadVersions: (
-    list: Array<{
-      id: string
-      type: 0 | 1 | 2
-      modDownload?: number
-      gameId?: number
-      modId?: number
-      modVersion?: string
-    }>
-  ) => Promise<void>
-  category: number
-  setCategory: Dispatch<SetStateAction<number>>
-  downloadQueue: string[]
-  setDownloadQueue: Dispatch<SetStateAction<string[]>>
-  closePopup: () => void
-  selectedGame: number | null
-  setViewingInfoFromDownloads: Dispatch<SetStateAction<boolean>>
-  showModInfo: Mod | null
-  setShowModInfo: Dispatch<SetStateAction<Mod | null>>
-  getSpecialVersionsList: (
-    game?: number,
-    versionCategory?: number
-  ) => GameVersion[]
-  settings: Store | null
-  versions: Store | null
-  account: Store | null
-  sidebarShowGames: boolean
-  linuxUseWine: boolean
-  linuxWineCommand: string
-  theme: string
-  customDataLocation: string
-  developerMode: boolean
-  versionsList: Record<string, number>
-  modsList: Record<string, Record<string, number>>
-  launchesList: Record<string, Record<string, number>>
-  accountSession: string | null
-  accountId: string | null
-  accountName: string | null
-  accountAdmin: boolean
-  managingGame: number | null
-  setManagingGame: Dispatch<SetStateAction<number | null>>
-  managingCategory: number | null
-  setManagingCategory: Dispatch<SetStateAction<number | null>>
-  downloadCategory: number | null
-  setDownloadCategory: Dispatch<SetStateAction<number | null>>
+export type GameActions = {
   needsRevisionUpdate: (
     lastRevision: number | undefined,
     version: string
   ) => boolean
   uninstallVersion: (version: string, updateList?: boolean) => Promise<void>
   launchGame: (versionInfo: GameVersion) => Promise<void>
+  getSpecialVersionsList: (
+    game?: number,
+    versionCategory?: number
+  ) => GameVersion[]
 }
+
+export type GlobalCtxType = StartupState &
+  StoreState &
+  DownloadsState &
+  PopupState &
+  GameActions
 
 const GlobalCtx = createContext<GlobalCtxType | null>(null)
 
