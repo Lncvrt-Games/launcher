@@ -83,7 +83,12 @@ body {
 }
 
 .btn-primary {
-  @apply bg-(--accent) border-(--accent) text-(--accent-ink) font-medium hover:brightness-110 hover:border-(--accent);
+  @apply bg-(--accent) border-(--accent) text-(--accent-ink) font-medium transition-shadow;
+}
+
+.btn-primary:hover {
+  @apply brightness-110;
+  box-shadow: 0 0 0 3px color-mix(in oklab, var(--accent) 35%, transparent), 0 6px 18px -6px color-mix(in oklab, var(--accent) 60%, transparent);
 }
 
 .button,
@@ -92,7 +97,7 @@ body {
 }
 
 .btntheme1 {
-  @apply bg-(--col2) border-(--col4) hover:bg-(--col4) hover:border-(--col6) disabled:text-gray-300 disabled:bg-(--col1) disabled:border-(--col5) disabled:hover:text-gray-100 disabled:hover:bg-(--col2) disabled:hover:border-(--col6);
+  @apply bg-(--col2) border-(--col4) hover:bg-(--col3) hover:border-(--accent) hover:text-(--accent) disabled:text-gray-300 disabled:bg-(--col1) disabled:border-(--col5) disabled:hover:text-gray-100 disabled:hover:bg-(--col2) disabled:hover:border-(--col6);
 }
 
 .btntheme2,
